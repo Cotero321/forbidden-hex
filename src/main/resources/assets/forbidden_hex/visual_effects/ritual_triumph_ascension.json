@@ -708,6 +708,226 @@
       "end_size": 0.18,
       "fade": 0.46,
       "tint_end": 0.85
+    },
+    {
+      "id": "ritual_altar_decal",
+      "name": "贴花 · 贴地玫瑰圣盘投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 44,
+      "color": "#C084FC",
+      "accent": "#FFF3C4",
+      "glow": 0.56,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.4,
+          "alpha": 0.58,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 1.02,
+          "alpha": 0.64,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.14,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 3.05,
+      "depth": 1.35,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 0.46,
+      "dissolve_at": 0.52,
+      "noise": 0.68
+    },
+    {
+      "id": "ritual_ascension_column",
+      "name": "体积 · 3D 仪式升华星柱",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 38,
+      "color": "#D8B4FE",
+      "accent": "#FFF9DB",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.36,
+          "alpha": 0.16,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 1.0,
+          "alpha": 0.54,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.72,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        2.5,
+        0
+      ],
+      "follow": "",
+      "primitive": "cylinder",
+      "radius": 1.15,
+      "height": 5.0,
+      "thickness": 0.22,
+      "segments": 28,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 1.3,
+      "dissolve_at": 0.46,
+      "noise": 0.7,
+      "fresnel": 1.5
+    },
+    {
+      "id": "gpu_ritual_starlight",
+      "name": "GPU 粒子 · 盘旋升华圣辉微尘",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 44,
+      "color": "#FDE68A",
+      "accent": "#C084FC",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.92,
+          "alpha": 0.82,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.16,
+        0
+      ],
+      "follow": "",
+      "rate": 2.4,
+      "lifetime": 28,
+      "velocity": [
+        0,
+        0.18,
+        0
+      ],
+      "spread": 0.1,
+      "gravity": -0.004,
+      "swirl": 24,
+      "radius": 0.072,
+      "sprite": "",
+      "stretch": 0.95,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 7729,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 36
+          },
+          {
+            "tick": 8,
+            "count": 28
+          },
+          {
+            "tick": 16,
+            "count": 24
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 2.25,
+      "cone": 0,
+      "drag": 0.036,
+      "end_size": 0.16,
+      "fade": 0.46,
+      "tint_end": 0.88
     }
   ]
 }

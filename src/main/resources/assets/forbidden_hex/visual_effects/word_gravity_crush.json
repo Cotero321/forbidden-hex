@@ -454,6 +454,222 @@
       "end_size": 0.16,
       "fade": 0.42,
       "tint_end": 0.85
+    },
+    {
+      "id": "gravity_crater_decal",
+      "name": "贴花 · 贴地重力压坑投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 21,
+      "color": "#6366F1",
+      "accent": "#E0E7FF",
+      "glow": 0.54,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.22,
+          "alpha": 0.58,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 0.96,
+          "alpha": 0.68,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.06,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.45,
+      "depth": 1.35,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": -0.95,
+      "dissolve_at": 0.45,
+      "noise": 0.8
+    },
+    {
+      "id": "gravity_collapse_torus",
+      "name": "体积 · 3D 重力坍缩压环",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 18,
+      "color": "#818CF8",
+      "accent": "#F5D0FE",
+      "glow": 0.64,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.38,
+          "alpha": 0.3,
+          "offset": [
+            0,
+            1.65,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 0.86,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            0.22,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.15,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.12,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "primitive": "torus",
+      "radius": 1.75,
+      "height": 0.4,
+      "thickness": 0.24,
+      "segments": 28,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": -1.5,
+      "dissolve_at": 0.4,
+      "noise": 0.76,
+      "fresnel": 1.4
+    },
+    {
+      "id": "gpu_gravity_debris",
+      "name": "GPU 粒子 · 坍缩重压碎屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 20,
+      "color": "#A5B4FC",
+      "accent": "#4F46E5",
+      "glow": 0.82,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.88,
+          "alpha": 0.75,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.3,
+        0
+      ],
+      "follow": "",
+      "rate": 1.4,
+      "lifetime": 15,
+      "velocity": [
+        0,
+        -0.06,
+        0
+      ],
+      "spread": 0.3,
+      "gravity": 0.025,
+      "swirl": -18,
+      "radius": 0.066,
+      "sprite": "",
+      "stretch": 1.2,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 2819,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 36
+          },
+          {
+            "tick": 3,
+            "count": 18
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 1.35,
+      "cone": 0,
+      "drag": 0.08,
+      "end_size": 0.14,
+      "fade": 0.44,
+      "tint_end": 0.88
     }
   ]
 }

@@ -512,6 +512,222 @@
       "end_size": 0.16,
       "fade": 0.46,
       "tint_end": 0.88
+    },
+    {
+      "id": "abyssal_seal_decal",
+      "name": "贴花 · 贴地深渊裂狱投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 25,
+      "color": "#7E3AF2",
+      "accent": "#F0D2FF",
+      "glow": 0.56,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.42,
+          "alpha": 0.64,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 1.02,
+          "alpha": 0.66,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.16,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.65,
+      "depth": 1.25,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": -0.62,
+      "dissolve_at": 0.44,
+      "noise": 0.82
+    },
+    {
+      "id": "abyssal_singularity_torus",
+      "name": "体积 · 3D 渊黯奇点环体",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#9B5DE5",
+      "accent": "#F5D0FE",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.34,
+          "alpha": 0.25,
+          "offset": [
+            0,
+            0.55,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 1.02,
+          "alpha": 0.58,
+          "offset": [
+            0,
+            0.65,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.75,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "primitive": "torus",
+      "radius": 1.65,
+      "height": 0.6,
+      "thickness": 0.26,
+      "segments": 28,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [
+        22,
+        18,
+        0
+      ],
+      "flow_speed": -1.4,
+      "dissolve_at": 0.36,
+      "noise": 0.78,
+      "fresnel": 1.45
+    },
+    {
+      "id": "gpu_abyssal_motes",
+      "name": "GPU 粒子 · 旋卷渊黯星尘",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#C084FC",
+      "accent": "#6B21A8",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.88,
+          "alpha": 0.8,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.55,
+        0
+      ],
+      "follow": "",
+      "rate": 1.6,
+      "lifetime": 18,
+      "velocity": [
+        0,
+        0.1,
+        0
+      ],
+      "spread": 0.28,
+      "gravity": -0.003,
+      "swirl": -30,
+      "radius": 0.068,
+      "sprite": "",
+      "stretch": 1.1,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 9431,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 40
+          },
+          {
+            "tick": 5,
+            "count": 20
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 1.05,
+      "cone": 0,
+      "drag": 0.06,
+      "end_size": 0.16,
+      "fade": 0.46,
+      "tint_end": 0.9
     }
   ]
 }

@@ -458,6 +458,222 @@
       "end_size": 0.14,
       "fade": 0.42,
       "tint_end": 0.86
+    },
+    {
+      "id": "crescent_scorch_decal",
+      "name": "贴花 · 贴地斩弧残痕投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 18,
+      "color": "#94A3FF",
+      "accent": "#FFF7D6",
+      "glow": 0.48,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.52,
+          "alpha": 0.54,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 1.02,
+          "alpha": 0.56,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.14,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.25,
+      "depth": 1.1,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 1.1,
+      "dissolve_at": 0.35,
+      "noise": 0.72
+    },
+    {
+      "id": "crescent_3d_arc_blade",
+      "name": "体积 · 3D 弧形月斩波刃",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 15,
+      "color": "#E0F2FE",
+      "accent": "#A78BFA",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.58,
+          "alpha": 0.72,
+          "offset": [
+            0,
+            0.35,
+            0
+          ],
+          "spin": -28,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 1.06,
+          "alpha": 0.66,
+          "offset": [
+            0,
+            0.42,
+            0
+          ],
+          "spin": 18,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.48,
+            0
+          ],
+          "spin": 54,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "primitive": "arc_blade",
+      "radius": 2.35,
+      "height": 0.5,
+      "thickness": 0.72,
+      "segments": 24,
+      "rings": 1,
+      "arc": 210,
+      "rotation": [
+        14,
+        -90,
+        8
+      ],
+      "flow_speed": 2.6,
+      "dissolve_at": 0.32,
+      "noise": 0.68,
+      "fresnel": 1.2
+    },
+    {
+      "id": "gpu_crescent_sparks",
+      "name": "GPU 粒子 · 斩刃飞溅拉丝火花",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 18,
+      "color": "#FFF6D6",
+      "accent": "#93C5FD",
+      "glow": 0.9,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.85,
+          "alpha": 0.78,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.38,
+        0
+      ],
+      "follow": "",
+      "rate": 1.5,
+      "lifetime": 13,
+      "velocity": [
+        0,
+        0.06,
+        0
+      ],
+      "spread": 0.28,
+      "gravity": 0.008,
+      "swirl": 28,
+      "radius": 0.064,
+      "sprite": "",
+      "stretch": 1.6,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 7151,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 32
+          },
+          {
+            "tick": 3,
+            "count": 18
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 1.85,
+      "cone": 0,
+      "drag": 0.075,
+      "end_size": 0.12,
+      "fade": 0.42,
+      "tint_end": 0.86
     }
   ]
 }

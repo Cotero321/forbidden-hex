@@ -40,6 +40,7 @@ public final class VisualEffectAssetProbeSelfTest {
         int meshLayers = 0;
         int decalLayers = 0;
         int gpuEmitterLayers = 0;
+        java.util.Set<String> meshPrimitives = new java.util.HashSet<>();
         long totalPixels = 0;
         long totalScheduleWork = 0;
         java.util.Set<String> seenTextures = new java.util.HashSet<>();
@@ -52,7 +53,10 @@ public final class VisualEffectAssetProbeSelfTest {
                 VisualEffectAsset parsed = VisualEffectAsset.parse(effectId, doc);
                 totalScheduleWork = Math.addExact(totalScheduleWork, parsed.scheduleWork());
                 for (VisualEffectAsset.Layer layer : parsed.layers()) {
-                    if (layer.kind() == VisualEffectAsset.Kind.MESH) meshLayers++;
+                    if (layer.kind() == VisualEffectAsset.Kind.MESH) {
+                        meshLayers++;
+                        meshPrimitives.add(layer.text("primitive"));
+                    }
                     if (layer.kind() == VisualEffectAsset.Kind.DECAL) decalLayers++;
                     if (layer.kind() == VisualEffectAsset.Kind.EMITTER && layer.text("sprite").isEmpty()) gpuEmitterLayers++;
                     if (layer.kind() != VisualEffectAsset.Kind.SHEET) continue;
@@ -87,9 +91,10 @@ public final class VisualEffectAssetProbeSelfTest {
         if (totalScheduleWork > 200_000L) {
             throw new AssertionError("Packaged visual_effects schedule work exceeded: " + totalScheduleWork);
         }
-        if (meshLayers < 3 || decalLayers < 3 || gpuEmitterLayers < 3) {
-            throw new AssertionError("Expected packaged MESH/DECAL/GPU-emitter layers >= 3 each, got mesh="
-                    + meshLayers + ", decal=" + decalLayers + ", gpuEmitters=" + gpuEmitterLayers);
+        if (meshLayers < 9 || decalLayers < 9 || gpuEmitterLayers < 9 || meshPrimitives.size() < 5) {
+            throw new AssertionError("Expected packaged MESH/DECAL/GPU-emitter layers >= 9 each and all 5 mesh primitives, got mesh="
+                    + meshLayers + ", decal=" + decalLayers + ", gpuEmitters=" + gpuEmitterLayers
+                    + ", primitives=" + meshPrimitives);
         }
         return count;
     }

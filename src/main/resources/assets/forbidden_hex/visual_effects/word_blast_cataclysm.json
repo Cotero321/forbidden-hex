@@ -619,6 +619,222 @@
       "end_size": 0.16,
       "fade": 0.46,
       "tint_end": 0.86
+    },
+    {
+      "id": "blast_crater_decal",
+      "name": "贴花 · 贴地裂界爆印投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 4,
+      "duration_ticks": 22,
+      "color": "#9B72FF",
+      "accent": "#FFF0C2",
+      "glow": 0.52,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.35,
+          "alpha": 0.68,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.25,
+          "scale": 1.04,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.2,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.6,
+      "depth": 1.25,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 0.72,
+      "dissolve_at": 0.38,
+      "noise": 0.84
+    },
+    {
+      "id": "blast_shell_dome_mesh",
+      "name": "体积 · 3D 裂界爆震穹顶",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 4,
+      "duration_ticks": 16,
+      "color": "#A78BFA",
+      "accent": "#FFF4D4",
+      "glow": 0.62,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.28,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.38,
+          "scale": 1.02,
+          "alpha": 0.52,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.35,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "primitive": "hemisphere",
+      "radius": 2.2,
+      "height": 1.7,
+      "thickness": 0.22,
+      "segments": 26,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 1.35,
+      "dissolve_at": 0.28,
+      "noise": 0.84,
+      "fresnel": 1.4
+    },
+    {
+      "id": "gpu_blast_shards",
+      "name": "GPU 粒子 · 裂界崩溅星火",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 4,
+      "duration_ticks": 24,
+      "color": "#C4B5FD",
+      "accent": "#FFE8A8",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.88,
+          "alpha": 0.78,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.25,
+        0
+      ],
+      "follow": "",
+      "rate": 1.2,
+      "lifetime": 18,
+      "velocity": [
+        0,
+        0.16,
+        0
+      ],
+      "spread": 0.42,
+      "gravity": 0.015,
+      "swirl": 10,
+      "radius": 0.072,
+      "sprite": "",
+      "stretch": 1.25,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 4421,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 48
+          },
+          {
+            "tick": 3,
+            "count": 20
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.65,
+      "cone": 0,
+      "drag": 0.075,
+      "end_size": 0.14,
+      "fade": 0.44,
+      "tint_end": 0.88
     }
   ]
 }

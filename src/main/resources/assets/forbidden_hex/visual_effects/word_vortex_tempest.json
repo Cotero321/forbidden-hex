@@ -532,6 +532,222 @@
       "end_size": 0.22,
       "fade": 0.45,
       "tint_end": 0.85
+    },
+    {
+      "id": "vortex_eye_decal",
+      "name": "贴花 · 贴地风眼旋痕投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 30,
+      "color": "#5EEAD4",
+      "accent": "#E0F2FE",
+      "glow": 0.52,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.42,
+          "alpha": 0.58,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 1.04,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.18,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.45,
+      "depth": 1.15,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 1.35,
+      "dissolve_at": 0.44,
+      "noise": 0.78
+    },
+    {
+      "id": "vortex_funnel_cone_mesh",
+      "name": "体积 · 3D 涡旋风暴漏斗锥",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 28,
+      "color": "#67E8F9",
+      "accent": "#F0FDFA",
+      "glow": 0.62,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.36,
+          "alpha": 0.22,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.26,
+          "scale": 1.0,
+          "alpha": 0.52,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.16,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        3.6,
+        0
+      ],
+      "follow": "",
+      "primitive": "cone",
+      "radius": 1.85,
+      "height": 3.6,
+      "thickness": 0.2,
+      "segments": 28,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [
+        180,
+        1,
+        0
+      ],
+      "flow_speed": 2.2,
+      "dissolve_at": 0.42,
+      "noise": 0.8,
+      "fresnel": 1.35
+    },
+    {
+      "id": "gpu_vortex_gale_motes",
+      "name": "GPU 粒子 · 龙卷旋升风屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 30,
+      "color": "#A5F3FC",
+      "accent": "#38BDF8",
+      "glow": 0.84,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.92,
+          "alpha": 0.8,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.15,
+        0
+      ],
+      "follow": "",
+      "rate": 2.2,
+      "lifetime": 20,
+      "velocity": [
+        0,
+        0.2,
+        0
+      ],
+      "spread": 0.12,
+      "gravity": -0.003,
+      "swirl": 38,
+      "radius": 0.066,
+      "sprite": "",
+      "stretch": 1.4,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 3793,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 32
+          },
+          {
+            "tick": 6,
+            "count": 24
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 1.55,
+      "cone": 0,
+      "drag": 0.032,
+      "end_size": 0.2,
+      "fade": 0.44,
+      "tint_end": 0.86
     }
   ]
 }
