@@ -125,9 +125,18 @@ public final class PerformanceRedlines {
         return new AuditReport(worst, findings, headline);
     }
 
-    /** 审计客户端帧间隔 p95、世界视觉管线平均耗时与管线异常计数。 */
+    /** 审计客户端帧间隔 p95、世界视觉管线平均耗时与管线异常计数（向后兼容 6 参重载）。 */
     public static AuditReport auditClient(long frameSamples, long p95FrameNanos,
                                           double visualAvgMs, double worldBudgetMs,
+                                          int visualFailures, int gpuParticleFaulted) {
+        return auditClient(frameSamples, p95FrameNanos, visualAvgMs, worldBudgetMs,
+                0L, -1L, -1L, visualFailures, gpuParticleFaulted);
+    }
+
+    /** 审计客户端帧间隔 p95、世界视觉管线 CPU 平均耗时、真实 GL33 GPU 耗时（p95/peak）与管线异常计数。 */
+    public static AuditReport auditClient(long frameSamples, long p95FrameNanos,
+                                          double visualAvgMs, double worldBudgetMs,
+                                          long worldGpuSamples, long worldGpuP95Nanos, long worldGpuPeakNanos,
                                           int visualFailures, int gpuParticleFaulted) {
         List<Finding> findings = new ArrayList<>();
         Status worst = Status.PASS;
@@ -156,6 +165,30 @@ public final class PerformanceRedlines {
                         String.format(Locale.ROOT, "avg=%.2fms exceeds budget %.2fms", visualAvgMs, safeBudget)));
             }
         }
+        double gpuP95Ms = worldGpuP95Nanos >= 0L ? worldGpuP95Nanos / 1_000_000.0 : -1.0;
+        double gpuPeakMs = worldGpuPeakNanos >= 0L ? worldGpuPeakNanos / 1_000_000.0 : -1.0;
+        if (worldGpuSamples >= 10L) {
+            if (gpuP95Ms > safeBudget * 1.5) {
+                worst = worse(worst, Status.BREACH);
+                findings.add(new Finding(Status.BREACH, "client.visual", "world_gpu_p95",
+                        String.format(Locale.ROOT, "gpuP95=%.2fms exceeds 1.5x budget (%.2fms)", gpuP95Ms, safeBudget)));
+            } else if (gpuP95Ms > safeBudget) {
+                worst = worse(worst, Status.WARN);
+                findings.add(new Finding(Status.WARN, "client.visual", "world_gpu_p95",
+                        String.format(Locale.ROOT, "gpuP95=%.2fms exceeds budget %.2fms", gpuP95Ms, safeBudget)));
+            }
+            double peakBreachMs = Math.max(8.0, safeBudget * 3.0);
+            double peakWarnMs = Math.max(5.0, safeBudget * 2.0);
+            if (gpuPeakMs > peakBreachMs) {
+                worst = worse(worst, Status.BREACH);
+                findings.add(new Finding(Status.BREACH, "client.visual", "world_gpu_peak",
+                        String.format(Locale.ROOT, "gpuPeak=%.2fms exceeds redline %.2fms", gpuPeakMs, peakBreachMs)));
+            } else if (gpuPeakMs > peakWarnMs) {
+                worst = worse(worst, Status.WARN);
+                findings.add(new Finding(Status.WARN, "client.visual", "world_gpu_peak",
+                        String.format(Locale.ROOT, "gpuPeak=%.2fms exceeds warn %.2fms", gpuPeakMs, peakWarnMs)));
+            }
+        }
         if (visualFailures > 0) {
             worst = worse(worst, Status.BREACH);
             findings.add(new Finding(Status.BREACH, "client.visual", "graph_failures",
@@ -167,9 +200,12 @@ public final class PerformanceRedlines {
                     "GPU particle backend fell back to CPU due to runtime fault"));
         }
 
+        String gpuSegment = worldGpuSamples > 0L && gpuP95Ms >= 0.0
+                ? String.format(Locale.ROOT, "gpuP95=%.2fms(peak=%.2fms,n=%d)", gpuP95Ms, Math.max(0.0, gpuPeakMs), worldGpuSamples)
+                : "gpu=n/a";
         String headline = String.format(Locale.ROOT,
-                "ClientPerf=%s | frameP95=%.2fms | visualAvg=%.2fms/%.2fms | failures=%d | findings=%d",
-                worst.name(), p95Ms, visualAvgMs, safeBudget, visualFailures, findings.size());
+                "ClientPerf=%s | frameP95=%.2fms | visualAvg=%.2fms/%.2fms | %s | failures=%d | findings=%d",
+                worst.name(), p95Ms, visualAvgMs, safeBudget, gpuSegment, visualFailures, findings.size());
         return new AuditReport(worst, findings, headline);
     }
 

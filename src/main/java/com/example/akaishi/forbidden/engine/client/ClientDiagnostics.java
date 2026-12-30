@@ -162,6 +162,7 @@ public final class ClientDiagnostics {
     public static void resetMetrics() {
         FRAMES.reset();
         VisualPipeline.resetTimings();
+        ClientVisualBudget.resetWorldCostSamples();
     }
 
     public static FrameStats frameStats() {
@@ -307,14 +308,26 @@ public final class ClientDiagnostics {
         }
         double visualAvgMs = maxCalls > 0L ? (sumNanos / (double) maxCalls) / 1_000_000.0 : 0.0;
         double budgetMs = VisualLibrary.settings().worldBudgetMillis();
+        ClientVisualBudget.WorldCostSnapshot worldCost = ClientVisualBudget.worldCostSnapshot();
         GpuParticles.Stats gpu = GpuParticles.stats();
         PerformanceRedlines.AuditReport report = PerformanceRedlines.auditClient(
                 fs.samples(), fs.p95FrameNanos(), visualAvgMs, budgetMs,
+                worldCost.gpuSamples(), worldCost.p95GpuNanos(), worldCost.peakGpuNanos(),
                 VisualPipeline.reportedFailureCount(), gpu.faulted() ? 1 : 0);
         List<String> lines = new ArrayList<>();
         lines.add("[FH-Client] " + report.headline());
+        lines.add(worldCost.hasGpuSamples()
+                ? String.format(Locale.ROOT,
+                        "[FH-Client] WorldGPU(GL33): n=%d/%d tier=T%d(%s) emaCPU=%.2fms emaGPU=%.2fms | p50=%.2fms p95=%.2fms peak=%.2fms",
+                        worldCost.gpuSamples(), worldCost.samples(), worldCost.detailTier(),
+                        worldCost.adaptive() ? "auto" : "fixed",
+                        ms(worldCost.emaCpuNanos()), ms(worldCost.emaGpuNanos()),
+                        ms(worldCost.p50GpuNanos()), ms(worldCost.p95GpuNanos()), ms(worldCost.peakGpuNanos()))
+                : String.format(Locale.ROOT,
+                        "[FH-Client] WorldGPU(GL33): no GPU timestamp samples yet (cpuSamples=%d tier=T%d)",
+                        worldCost.samples(), worldCost.detailTier()));
         if (report.findings().isEmpty()) {
-            lines.add("  All client frame, visual pipeline, and GPU particle redlines within budget.");
+            lines.add("  All client frame, visual pipeline, world GPU, and GPU particle redlines within budget.");
         } else {
             for (PerformanceRedlines.Finding finding : report.findings()) {
                 lines.add("  " + finding.format());

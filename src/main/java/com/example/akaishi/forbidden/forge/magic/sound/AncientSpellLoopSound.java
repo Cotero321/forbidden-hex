@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.magic.sound;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.sound.AncientSpellSoundCatalog;
+import com.example.akaishi.forbidden.sound.composer.SpatialAcoustics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -21,6 +22,8 @@ final class AncientSpellLoopSound extends AbstractTickableSoundInstance {
     private int age;
     private int fading;
     private float fadeVolume;
+    private float acousticVolume;
+    private float acousticPitch;
 
     AncientSpellLoopSound(ClientLevel world, String cue, int instance, Vec3 position) {
         super(AkaishiForbiddenSounds.spell(AncientSpellSoundCatalog.eventId(cue)), SoundSource.PLAYERS,
@@ -29,7 +32,11 @@ final class AncientSpellLoopSound extends AbstractTickableSoundInstance {
         this.refreshed = world.getGameTime();
         this.looping = true;
         this.attenuation = Attenuation.LINEAR;
-        this.volume = Math.max(0.01f, baseGain() * 0.15f);
+        SpatialAcoustics.Profile initialAcoustics = SpellSoundHandler.INSTANCE.acousticProfile();
+        this.acousticVolume = SpatialAcoustics.loopVolumeGain(initialAcoustics);
+        this.acousticPitch = SpatialAcoustics.loopPitchShift(initialAcoustics);
+        this.pitch = clampPitch(this.acousticPitch);
+        this.volume = Math.max(0.01f, baseGain() * 0.15f * this.acousticVolume);
         setPosition(position);
     }
 
@@ -81,9 +88,19 @@ final class AncientSpellLoopSound extends AbstractTickableSoundInstance {
     }
 
     private void updateEnvelope() {
+        SpatialAcoustics.Profile profile = SpellSoundHandler.INSTANCE.acousticProfile();
+        acousticVolume = SpatialAcoustics.smoothStep(
+                acousticVolume, SpatialAcoustics.loopVolumeGain(profile), SpatialAcoustics.LOOP_SMOOTH_ALPHA);
+        acousticPitch = SpatialAcoustics.smoothStep(
+                acousticPitch, SpatialAcoustics.loopPitchShift(profile), SpatialAcoustics.LOOP_SMOOTH_ALPHA);
         float fadeInFactor = Math.min(1.0f, 0.15f + 0.85f * (age / (float) FADE_IN_TICKS));
         float duckGain = SpellSoundHandler.INSTANCE.ambientDuckGain();
-        volume = baseGain() * fadeInFactor * (0.35f + 0.65f * duckGain);
+        volume = baseGain() * fadeInFactor * (0.35f + 0.65f * duckGain) * acousticVolume;
+        pitch = clampPitch(acousticPitch);
+    }
+
+    private static float clampPitch(float pitch) {
+        return Math.max(0.5f, Math.min(2.0f, pitch));
     }
 
     private static float baseGain() {

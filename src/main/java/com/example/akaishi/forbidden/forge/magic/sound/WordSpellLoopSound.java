@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.magic.sound;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.sound.WordSoundCatalog;
+import com.example.akaishi.forbidden.sound.composer.SpatialAcoustics;
 import com.example.akaishi.forbidden.sound.composer.WordAudioMixConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -33,6 +34,8 @@ final class WordSpellLoopSound extends AbstractTickableSoundInstance {
     private int age;
     private int fading;
     private float fadeVolume;
+    private float acousticVolume;
+    private float acousticPitch;
 
     WordSpellLoopSound(ClientLevel world, String cue, UUID session, Vec3 at,
                        float pitch, float targetPitch, int rampTicks, float volumeScale, float maxDistance) {
@@ -50,10 +53,13 @@ final class WordSpellLoopSound extends AbstractTickableSoundInstance {
         this.startPitch = clampPitch(pitch);
         this.targetPitch = clampPitch(targetPitch);
         this.rampTicks = Math.max(0, rampTicks);
-        this.pitch = this.startPitch;
+        SpatialAcoustics.Profile initialAcoustics = SpellSoundHandler.INSTANCE.acousticProfile();
+        this.acousticVolume = SpatialAcoustics.loopVolumeGain(initialAcoustics);
+        this.acousticPitch = SpatialAcoustics.loopPitchShift(initialAcoustics);
+        this.pitch = clampPitch(this.startPitch * this.acousticPitch);
         this.volumeScale = Math.max(0.2f, Math.min(1.5f, volumeScale));
         this.maxDistance = Math.max(8f, Math.min(64f, maxDistance));
-        this.volume = fadeInTicks > 0 ? Math.max(0.01f, gain() * 0.15f) : gain();
+        this.volume = fadeInTicks > 0 ? Math.max(0.01f, gain() * 0.15f * this.acousticVolume) : gain() * this.acousticVolume;
         refresh(at, this.startPitch, this.targetPitch, this.rampTicks, this.volumeScale, this.maxDistance);
     }
 
@@ -117,15 +123,22 @@ final class WordSpellLoopSound extends AbstractTickableSoundInstance {
     }
 
     private void updateEnvelope() {
+        SpatialAcoustics.Profile profile = SpellSoundHandler.INSTANCE.acousticProfile();
+        acousticVolume = SpatialAcoustics.smoothStep(
+                acousticVolume, SpatialAcoustics.loopVolumeGain(profile), SpatialAcoustics.LOOP_SMOOTH_ALPHA);
+        acousticPitch = SpatialAcoustics.smoothStep(
+                acousticPitch, SpatialAcoustics.loopPitchShift(profile), SpatialAcoustics.LOOP_SMOOTH_ALPHA);
         float fadeInFactor = fadeInTicks <= 0 ? 1.0f : Math.min(1.0f, 0.15f + 0.85f * (age / (float) fadeInTicks));
         float duckGain = SpellSoundHandler.INSTANCE.ambientDuckGain();
-        volume = gain() * fadeInFactor * (0.35f + 0.65f * duckGain);
+        volume = gain() * fadeInFactor * (0.35f + 0.65f * duckGain) * acousticVolume;
+        float basePitch;
         if (rampTicks > 0 && targetPitch != startPitch) {
             float progress = Math.min(1.0f, age / (float) rampTicks);
-            pitch = clampPitch(startPitch + (targetPitch - startPitch) * progress);
+            basePitch = clampPitch(startPitch + (targetPitch - startPitch) * progress);
         } else {
-            pitch = startPitch;
+            basePitch = startPitch;
         }
+        pitch = clampPitch(basePitch * acousticPitch);
     }
 
     private float gain() {

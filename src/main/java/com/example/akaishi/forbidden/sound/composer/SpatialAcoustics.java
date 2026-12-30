@@ -26,6 +26,7 @@ public final class SpatialAcoustics {
     public static final int MAX_CEILING_PROBE = 24;
     public static final int MAX_WALL_PROBE = 8;
     public static final double HIGH_ALTITUDE_Y = 145.0;
+    public static final float LOOP_SMOOTH_ALPHA = 0.25f;
 
     private static final int[][] HORIZONTAL_DIRS = {
             {1, 0}, {-1, 0}, {0, 1}, {0, -1},
@@ -162,6 +163,39 @@ public final class SpatialAcoustics {
                 || st == SoundType.AMETHYST
                 || st == SoundType.CALCITE
                 || st == SoundType.GILDED_BLACKSTONE;
+    }
+
+    /** 持续循环音效（引导/远古结界）的空间声场音量倍率（水下显著闷响，石殿/洞窟略增厚）。 */
+    public static float loopVolumeGain(Profile profile) {
+        if (profile == null) return 1.0f;
+        return switch (profile.environment()) {
+            case UNDERWATER -> 0.72f;
+            case STONE_HALL -> 1.06f;
+            case DEEP_CAVERN -> 1.03f;
+            case HIGH_ALTITUDE -> 0.90f;
+            case OPEN_SKY -> 1.0f;
+        };
+    }
+
+    /** 持续循环音效（引导/远古结界）的空间声场音高倍率（水下低沉闷响，高空通透上扬）。 */
+    public static float loopPitchShift(Profile profile) {
+        if (profile == null) return 1.0f;
+        return switch (profile.environment()) {
+            case UNDERWATER -> 0.82f;
+            case DEEP_CAVERN -> 0.96f;
+            case STONE_HALL -> 0.985f;
+            case HIGH_ALTITUDE -> 1.03f;
+            case OPEN_SKY -> 1.0f;
+        };
+    }
+
+    /** 循环音轨跨声场平滑插值（避免进出水面或跨入殿堂时音量/音高硬切爆音）。 */
+    public static float smoothStep(float current, float target, float alpha) {
+        if (!Float.isFinite(target)) return Float.isFinite(current) ? current : 1.0f;
+        if (!Float.isFinite(current)) return target;
+        float a = clamp01(alpha);
+        float next = current + (target - current) * a;
+        return Math.abs(target - next) < 1e-4f ? target : next;
     }
 
     private static float clamp01(float v) {

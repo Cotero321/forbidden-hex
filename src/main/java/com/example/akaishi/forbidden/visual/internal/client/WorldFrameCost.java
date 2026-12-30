@@ -74,7 +74,7 @@ final class WorldFrameCost {
                 world.add(layers.cpu, g1);
                 optics.add(lens.cpu, g2);
             }
-            if (adjust) ClientVisualBudget.observeWorld(layers.cpu + lens.cpu, g1 < 0 || g2 < 0 ? -1 : g1 + g2);
+            ClientVisualBudget.observeWorld(layers.cpu + lens.cpu, g1 < 0 || g2 < 0 ? -1 : g1 + g2, adjust);
         }
     }
 
@@ -106,9 +106,11 @@ final class WorldFrameCost {
 
     static void prepare(boolean recording) {
         boolean changed = ClientVisualBudget.syncWorldSettings();
-        adaptive = VisualLibrary.settings().adaptiveDetail();
+        var settings = VisualLibrary.settings();
+        adaptive = settings.adaptiveDetail();
+        boolean telemetry = Double.isFinite(settings.worldBudgetMillis()) && settings.worldBudgetMillis() > 0;
         trace = recording;
-        if (!active && !trace && !adaptive) return;
+        if (!active && !trace && !adaptive && !telemetry) return;
         if (!active) {
             supported = GL.getCapabilities().OpenGL33 && GL15.glGetQueryi(GL33.GL_TIMESTAMP, GL15.GL_QUERY_COUNTER_BITS) > 0;
             if (supported) for (Sample sample : frames) {
@@ -126,11 +128,13 @@ final class WorldFrameCost {
             head = (head + 1) % SIZE;
             count--;
         }
-        if (!trace && !adaptive && count == 0) releaseQueries();
+        if (!trace && !adaptive && !telemetry && count == 0) releaseQueries();
     }
 
     private static void start(boolean lens) {
-        if (!active || !trace && !adaptive) return;
+        boolean telemetry = Double.isFinite(VisualLibrary.settings().worldBudgetMillis())
+                && VisualLibrary.settings().worldBudgetMillis() > 0;
+        if (!active || (!trace && !adaptive && !telemetry)) return;
         if (current == null) {
             if (count == SIZE) {
                 if (trace) skipped++;

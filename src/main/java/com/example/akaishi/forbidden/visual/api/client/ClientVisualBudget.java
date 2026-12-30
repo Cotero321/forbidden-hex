@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -186,7 +187,62 @@ public final class ClientVisualBudget {
         return detailScale(position.distanceToSqr(cameraPosition()));
     }
 
+    /** Read-only snapshot of live world-visual CPU/GPU timing collected by {@code WorldFrameCost}. */
+    public record WorldCostSnapshot(
+            boolean adaptive,
+            int detailTier,
+            double budgetMillis,
+            long samples,
+            long gpuSamples,
+            long emaCpuNanos,
+            long emaGpuNanos,
+            long p50GpuNanos,
+            long p95GpuNanos,
+            long peakGpuNanos
+    ) {
+        public boolean hasGpuSamples() {
+            return gpuSamples > 0L && p95GpuNanos >= 0L;
+        }
+    }
+
+    static final class CostWindow {
+        private static final int CAPACITY = 120;
+        private final long[] values = new long[CAPACITY];
+        private int cursor;
+        private int count;
+        private long totalSamples;
+
+        synchronized void record(long nanos) {
+            if (nanos < 0L) return;
+            values[cursor] = nanos;
+            cursor = (cursor + 1) % CAPACITY;
+            if (count < CAPACITY) count++;
+            totalSamples++;
+        }
+
+        /** Returns [p50, p95, peak] in nanos, or [-1, -1, -1] when empty. */
+        synchronized long[] percentiles() {
+            if (count == 0) return new long[]{-1L, -1L, -1L};
+            long[] sorted = Arrays.copyOf(values, count);
+            Arrays.sort(sorted);
+            int p50 = (count - 1) / 2;
+            int p95 = Math.min(count - 1, (95 * count - 1) / 100);
+            return new long[]{sorted[p50], sorted[p95], sorted[count - 1]};
+        }
+
+        synchronized long totalSamples() {
+            return totalSamples;
+        }
+
+        synchronized void clear() {
+            cursor = 0;
+            count = 0;
+            totalSamples = 0L;
+        }
+    }
+
     private static final float[] QUALITY = {.5f, .65f, .82f, 1f};
+    private static final CostWindow GPU_WINDOW = new CostWindow();
     private static int tier = 3, over, under, observed;
     private static long cpu, gpu = -1;
     private static boolean adaptive;
@@ -215,11 +271,20 @@ public final class ClientVisualBudget {
 
     /** Delayed, non-blocking samples from the world dispatcher. Keep hysteresis across frames. */
     public static void observeWorld(long cpuNanos, long gpuNanos) {
+        observeWorld(cpuNanos, gpuNanos, true);
+    }
+
+    /** Delayed, non-blocking samples; always updates telemetry window, only adjusts adaptive tier when requested. */
+    public static void observeWorld(long cpuNanos, long gpuNanos, boolean adjustTier) {
         syncWorldSettings();
-        if (!adaptive || cpuNanos < 0 || cpuNanos >= 5_000_000_000L || gpuNanos >= 5_000_000_000L) return;
+        if (cpuNanos < 0 || cpuNanos >= 5_000_000_000L || gpuNanos >= 5_000_000_000L) return;
         cpu = observed == 0 ? cpuNanos : (cpu * 7 + cpuNanos) / 8;
-        gpu = gpuNanos < 0 || gpu < 0 ? gpuNanos : (gpu * 7 + gpuNanos) / 8;
+        if (gpuNanos >= 0) {
+            gpu = gpu < 0 ? gpuNanos : (gpu * 7 + gpuNanos) / 8;
+            GPU_WINDOW.record(gpuNanos);
+        }
         observed++;
+        if (!adaptive || !adjustTier) return;
         tier = Math.min(ceiling, tier);
         double load = Math.max(cpu, gpu) / (1e6 * target);
         over = load > 1.15 ? over + 1 : 0;
@@ -235,11 +300,29 @@ public final class ClientVisualBudget {
         over = under = observed = 0;
         cpu = 0;
         gpu = -1;
+        GPU_WINDOW.clear();
+    }
+
+    /** Resets telemetry sample windows for diagnostics reset without disturbing the active adaptive tier. */
+    public static void resetWorldCostSamples() {
+        observed = 0;
+        cpu = 0;
+        gpu = -1;
+        GPU_WINDOW.clear();
+    }
+
+    public static WorldCostSnapshot worldCostSnapshot() {
+        long[] pct = GPU_WINDOW.percentiles();
+        double budget = target > 0 ? target : VisualLibrary.settings().worldBudgetMillis();
+        return new WorldCostSnapshot(adaptive, detailTier(), budget, observed,
+                GPU_WINDOW.totalSamples(), cpu, gpu, pct[0], pct[1], pct[2]);
     }
 
     public static String worldCost() {
+        long[] pct = GPU_WINDOW.percentiles();
+        String gpuPct = pct[1] < 0 ? "" : " GPU_p50/p95/peak " + (pct[0] / 1000) + "/" + (pct[1] / 1000) + "/" + (pct[2] / 1000) + " us";
         return (adaptive ? "auto " + target + "ms " : "fixed ") + "T" + detailTier() + " CPU " + (observed == 0 ? "-" : cpu / 1000) +
-                " GPU " + (gpu < 0 ? "-" : gpu / 1000) + " us n=" + observed;
+                " GPU " + (gpu < 0 ? "-" : gpu / 1000) + " us" + gpuPct + " n=" + observed + " gpuN=" + GPU_WINDOW.totalSamples();
     }
 
     public static float detailScale(double distanceSquared) {
@@ -293,6 +376,13 @@ public final class ClientVisualBudget {
                 if (!quota.take(first, 11, limit, limit)) return false;
             }
         }
+        CostWindow win = new CostWindow();
+        if (win.percentiles()[0] != -1L || win.totalSamples() != 0L) return false;
+        for (int i = 1; i <= 100; i++) win.record(i * 100_000L);
+        long[] pct = win.percentiles();
+        if (win.totalSamples() != 100L || pct[0] != 5_000_000L || pct[1] != 9_500_000L || pct[2] != 10_000_000L) return false;
+        win.clear();
+        if (win.totalSamples() != 0L || win.percentiles()[1] != -1L) return false;
         return true;
     }
 

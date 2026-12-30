@@ -361,6 +361,19 @@ public final class ServerLifecycleSelfTest {
                 && !high.hasReflection(), "HIGH_ALTITUDE mismatch: " + high);
         check(water.environment() == SpatialAcoustics.Environment.UNDERWATER && water.volumeGain() < 0.85f
                 && water.pitchShift() < 0.9f && !water.hasReflection(), "UNDERWATER mismatch: " + water);
+        // Loop sound real-time spatial acoustics shaping & smooth interpolation
+        check(SpatialAcoustics.loopVolumeGain(water) < 0.75f && SpatialAcoustics.loopPitchShift(water) < 0.85f,
+                "Underwater loop sound must attenuate and lower pitch");
+        check(SpatialAcoustics.loopVolumeGain(hall) > 1.04f && SpatialAcoustics.loopVolumeGain(cavern) > 1.01f
+                && SpatialAcoustics.loopPitchShift(high) > 1.02f && SpatialAcoustics.loopVolumeGain(open) == 1.0f,
+                "Loop acoustics gains/pitch across 5 environments mismatch");
+        float smoothed = 1.0f;
+        for (int step = 0; step < 30; step++) {
+            smoothed = SpatialAcoustics.smoothStep(smoothed, SpatialAcoustics.loopVolumeGain(water),
+                    SpatialAcoustics.LOOP_SMOOTH_ALPHA);
+        }
+        check(Math.abs(smoothed - SpatialAcoustics.loopVolumeGain(water)) < 1e-3f,
+                "SpatialAcoustics.smoothStep did not converge smoothly: " + smoothed);
 
         var planner = new SoundBudgetPlanner<SoundLayer>(10);
         planner.setAcousticProfile(hall);
@@ -440,6 +453,17 @@ public final class ServerLifecycleSelfTest {
         check(breachClient.status() == PerformanceRedlines.Status.BREACH && breachClient.findings().size() >= 3,
                 "Over-redline client snapshot must BREACH: " + breachClient);
 
+        // Real GL33 World GPU timing PASS / WARN / BREACH contracts
+        var okGpu = PerformanceRedlines.auditClient(60L, 14_000_000L, 1.0, 2.5, 30L, 1_800_000L, 3_500_000L, 0, 0);
+        check(okGpu.status() == PerformanceRedlines.Status.PASS && okGpu.findings().isEmpty()
+                && okGpu.headline().contains("gpuP95=1.80ms"), "Healthy GPU snapshot must PASS: " + okGpu);
+        var warnGpu = PerformanceRedlines.auditClient(60L, 14_000_000L, 1.0, 2.5, 30L, 3_000_000L, 6_000_000L, 0, 0);
+        check(warnGpu.status() == PerformanceRedlines.Status.WARN && warnGpu.findings().size() == 2,
+                "Elevated GPU p95/peak snapshot must WARN: " + warnGpu);
+        var breachGpu = PerformanceRedlines.auditClient(60L, 14_000_000L, 1.0, 2.5, 30L, 4_200_000L, 9_500_000L, 0, 0);
+        check(breachGpu.status() == PerformanceRedlines.Status.BREACH && breachGpu.findings().size() == 2,
+                "Over-redline GPU p95/peak snapshot must BREACH: " + breachGpu);
+
         // 4) ASM wiring verification for AOI & PerformanceRedlines integration
         var netCalls = scanMethodCalls(classesRoot, ENGINE_NET);
         Set<String> allNetCalls = new LinkedHashSet<>();
@@ -476,6 +500,22 @@ public final class ServerLifecycleSelfTest {
         diagCalls.values().forEach(diagAll::addAll);
         check(diagAll.contains(BASE + "engine/PerformanceRedlines#auditServer"),
                 "EngineDiagnostics must wire /fh_engine perf to PerformanceRedlines.auditServer");
+        var clientDiagCalls = scanMethodCalls(classesRoot, BASE + "engine/client/ClientDiagnostics");
+        Set<String> clientDiagAll = new LinkedHashSet<>();
+        clientDiagCalls.values().forEach(clientDiagAll::addAll);
+        check(clientDiagAll.contains(BASE + "visual/api/client/ClientVisualBudget#worldCostSnapshot")
+                        && clientDiagAll.contains(BASE + "engine/PerformanceRedlines#auditClient"),
+                "ClientDiagnostics must wire WorldFrameCost GPU snapshot to /fh_client perf redlines");
+        for (String loopClass : List.of(
+                BASE + "forge/magic/sound/WordSpellLoopSound",
+                BASE + "forge/magic/sound/AncientSpellLoopSound")) {
+            var loopCalls = scanMethodCalls(classesRoot, loopClass);
+            Set<String> loopAll = new LinkedHashSet<>();
+            loopCalls.values().forEach(loopAll::addAll);
+            check(loopAll.contains(BASE + "forge/magic/sound/SpellSoundHandler#acousticProfile")
+                            && loopAll.contains(BASE + "sound/composer/SpatialAcoustics#smoothStep"),
+                    loopClass + " must wire SpatialAcoustics real-time loop shaping");
+        }
     }
 
     private static void verifyEngineTables(Path classesRoot) throws IOException {
