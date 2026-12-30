@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.brewing;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -59,22 +61,29 @@ public final class BrewingFumes {
     private record Tables(List<ResourceLocation> nonEvil, List<ResourceLocation> refined, Set<ResourceLocation> allowed,
                           Map<ResourceLocation, BrewingEffectType> effects, Map<ResourceLocation, Integer> colors) {}
 
-    private static final Tables TABLES = loadTables();
-    public static final List<ResourceLocation> REFINED = TABLES.refined();
-    public static final List<ResourceLocation> NON_EVIL = TABLES.nonEvil();
-    private static final Set<ResourceLocation> ALLOWED = TABLES.allowed();
-    private static final Map<ResourceLocation, BrewingEffectType> EFFECTS = TABLES.effects();
-    private static final Map<ResourceLocation, Integer> COLORS = TABLES.colors();
+    private static volatile List<ResourceLocation> builtinNonEvil;
+    private static volatile List<ResourceLocation> builtinRefined;
+
+    private static final ReloadableEngineTable<Tables> TABLE = ReloadableEngineRegistry.register(
+            "brewing_fumes", "brewing_fumes.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildTables(StartupTable.parse("brewing_fumes.json", bytes,
+                    EXPECTED_FUMES, BrewingFumes::decode), strict),
+            tables -> tables.nonEvil().size() + tables.refined().size() + 1, null);
+
+    public static final List<ResourceLocation> REFINED = TABLE.builtin().refined();
+    public static final List<ResourceLocation> NON_EVIL = TABLE.builtin().nonEvil();
+    private static final Set<ResourceLocation> ALLOWED = TABLE.builtin().allowed();
 
     private BrewingFumes() { }
 
-    private static Tables loadTables() {
+    private static Tables buildTables(List<Entry> entries, boolean strict) {
         List<ResourceLocation> nonEvil = new ArrayList<>();
         List<ResourceLocation> refined = new ArrayList<>();
         Map<ResourceLocation, BrewingEffectType> effects = new LinkedHashMap<>();
         Map<ResourceLocation, Integer> colors = new LinkedHashMap<>();
         boolean sawEvil = false;
-        for (Entry entry : StartupTable.load("brewing_fumes.json", EXPECTED_FUMES, BrewingFumes::decode)) {
+        for (Entry entry : entries) {
             switch (entry.category()) {
                 case STANDARD -> {
                     nonEvil.add(entry.id());
@@ -83,7 +92,7 @@ public final class BrewingFumes {
                 }
                 case EVIL -> {
                     if (!EVIL_BREATH.equals(entry.id())) {
-                        throw new IllegalStateException("Unexpected EVIL fume id " + entry.id());
+                        throw new IllegalArgumentException("Unexpected EVIL fume id " + entry.id());
                     }
                     sawEvil = true;
                     colors.put(entry.id(), entry.color());
@@ -95,8 +104,17 @@ public final class BrewingFumes {
                 }
             }
         }
-        if (!sawEvil) throw new IllegalStateException("Missing evil_breath in brewing_fumes.json");
-        return new Tables(List.copyOf(nonEvil), List.copyOf(refined), Set.copyOf(nonEvil),
+        if (!sawEvil) throw new IllegalArgumentException("Missing evil_breath in brewing_fumes.json");
+        List<ResourceLocation> immutableNonEvil = List.copyOf(nonEvil);
+        List<ResourceLocation> immutableRefined = List.copyOf(refined);
+        if (strict) {
+            builtinNonEvil = immutableNonEvil;
+            builtinRefined = immutableRefined;
+        } else if (builtinNonEvil != null && (!immutableNonEvil.equals(builtinNonEvil)
+                || !immutableRefined.equals(builtinRefined))) {
+            throw new IllegalArgumentException("brewing_fumes.json override must keep exact 36 built-in fume IDs, categories, and order");
+        }
+        return new Tables(immutableNonEvil, immutableRefined, Set.copyOf(immutableNonEvil),
                 Map.copyOf(effects), Map.copyOf(colors));
     }
 
@@ -124,14 +142,18 @@ public final class BrewingFumes {
     }
 
     public static BrewingEffectType effect(ResourceLocation kind) {
-        return kind == null ? null : EFFECTS.get(kind);
+        return kind == null ? null : TABLE.get().effects().get(kind);
     }
 
     public static int color(ResourceLocation kind) {
         if (kind == null) return DEFAULT_COLOR;
-        Integer explicit = COLORS.get(kind);
+        Tables tables = TABLE.get();
+        Integer explicit = tables.colors().get(kind);
         if (explicit != null) return explicit;
-        if (REFINED.contains(kind)) return EFFECTS.get(kind).color();
+        if (REFINED.contains(kind)) {
+            BrewingEffectType eff = tables.effects().get(kind);
+            if (eff != null) return eff.color();
+        }
         return DEFAULT_COLOR;
     }
 

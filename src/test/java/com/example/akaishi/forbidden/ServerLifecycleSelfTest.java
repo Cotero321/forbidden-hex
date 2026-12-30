@@ -621,8 +621,8 @@ public final class ServerLifecycleSelfTest {
 
     private static void verifyReloadableEngineTables(Path classesRoot) throws IOException {
         ReloadableEngineRegistry.ensureAllRegistered();
-        check(ReloadableEngineRegistry.all().size() == 11,
-                "Expected 11 reloadable engine tables (5 open + 6 fixed-key), found " + ReloadableEngineRegistry.all().size());
+        check(ReloadableEngineRegistry.all().size() == 16,
+                "Expected 16 reloadable engine tables (5 open + 11 fixed-key), found " + ReloadableEngineRegistry.all().size());
         check(ReloadableEngineRegistry.overriddenCount() == 0 && ReloadableEngineRegistry.syncedCount() == 0,
                 "All reloadable tables must start at BUILTIN baseline");
 
@@ -657,7 +657,7 @@ public final class ServerLifecycleSelfTest {
                 "remnant_trades.json", customTrades.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 "sanity_cog_curve.json", customCurve.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 "sanity_food.json", customFood.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        check(reload1.total() == 11 && reload1.overridden() == 3 && reload1.builtin() == 8 && reload1.failed() == 0,
+        check(reload1.total() == 16 && reload1.overridden() == 3 && reload1.builtin() == 13 && reload1.failed() == 0,
                 "Unexpected datapack reload summary: " + reload1);
         check(RemnantTrades.loadSpecs().size() == 1 && RemnantTrades.loadSpecs().get(0).inputCount() == 9,
                 "RemnantTrades datapack override did not take effect");
@@ -771,6 +771,78 @@ public final class ServerLifecycleSelfTest {
                 && ReworkWordCatalog.byLabel("击").cost() == 80 && WandTableValidator.inspect().isEmpty()
                 && ReloadableEngineRegistry.overriddenCount() == 0,
                 "Final Batch R2 clearClientState did not restore exact builtin baseline");
+
+        // 5c) Batch R3 fixed-key balance tables (magic_deliveries, magic_inks, magic_effects, forge_parts, brewing_fumes)
+        String deliveriesJson = new String(StartupTable.readBuiltinBytes("magic_deliveries.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedDeliveries = deliveriesJson.replaceFirst("\"cost\": 1\\.0,", "\"cost\": 1.25,");
+        check(!patchedDeliveries.equals(deliveriesJson), "magic_deliveries patch marker missing");
+        String inksJson = new String(StartupTable.readBuiltinBytes("magic_inks.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedInks = inksJson.replaceFirst("\"cost_mul\": 1\\.3,", "\"cost_mul\": 1.45,");
+        check(!patchedInks.equals(inksJson), "magic_inks patch marker missing");
+        String effectsJson = new String(StartupTable.readBuiltinBytes("magic_effects.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedEffects = effectsJson.replaceFirst("\"base_p\": 6\\.0,", "\"base_p\": 7.5,");
+        check(!patchedEffects.equals(effectsJson), "magic_effects patch marker missing");
+        String forgePartsJson = new String(StartupTable.readBuiltinBytes("forge_parts.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedForgeParts = forgePartsJson.replaceFirst(
+                "\"heavy_chest_main\", \"domain\": \"ARMOR\", \"enum_name\": \"CHEST_MAIN\", \"material_tag\": \"forbidden_hex:materials/metals\", \"input_count\": 2, \"output_count\": 1",
+                "\"heavy_chest_main\", \"domain\": \"ARMOR\", \"enum_name\": \"CHEST_MAIN\", \"material_tag\": \"forbidden_hex:materials/metals\", \"input_count\": 3, \"output_count\": 2");
+        check(!patchedForgeParts.equals(forgePartsJson), "forge_parts patch marker missing");
+        String fumesJson = new String(StartupTable.readBuiltinBytes("brewing_fumes.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedFumes = fumesJson.replaceFirst("#A08051", "#B29263");
+        check(!patchedFumes.equals(fumesJson), "brewing_fumes patch marker missing");
+
+        var reloadR3 = ReloadableEngineRegistry.reloadFromBytes(Map.of(
+                "magic_deliveries.json", patchedDeliveries.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "magic_inks.json", patchedInks.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "magic_effects.json", patchedEffects.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "forge_parts.json", patchedForgeParts.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "brewing_fumes.json", patchedFumes.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        check(reloadR3.overridden() == 5 && reloadR3.failed() == 0, "Batch R3 reload summary mismatch: " + reloadR3);
+        check(Math.abs(MagicDeliveryTable.get(MagicIds.Delivery.INSTANT).costMul() - 1.25f) < 1e-6f, "MagicDeliveryTable hot reload did not apply");
+        check(Math.abs(MagicInkTable.get(MagicIds.Ink.CHI).costMul() - 1.45f) < 1e-6f, "MagicInkTable hot reload did not apply");
+        check(Math.abs(MagicEffectTable.get(MagicIds.Effect.DAMAGE).baseP() - 7.5f) < 1e-6f, "MagicEffectTable hot reload did not apply");
+        check(ArmorForgePart.CHEST_MAIN.inputCount() == 3 && ArmorForgePart.CHEST_MAIN.outputCount() == 2, "ForgePartTable hot reload did not apply to ArmorForgePart");
+        check(BrewingFumes.color(BrewingFumes.EARTH_BREATH) == 0xB29263, "BrewingFumes hot reload did not apply");
+
+        byte[] r3Sync = ReloadableEngineRegistry.encodeSyncPayload();
+        EngineTableSync.clearServerState();
+        check(Math.abs(MagicDeliveryTable.get(MagicIds.Delivery.INSTANT).costMul() - 1.0f) < 1e-6f
+                && Math.abs(MagicEffectTable.get(MagicIds.Effect.DAMAGE).baseP() - 6.0f) < 1e-6f
+                && ArmorForgePart.CHEST_MAIN.inputCount() == 2
+                && BrewingFumes.color(BrewingFumes.EARTH_BREATH) == 0xA08051, "Batch R3 resetToBuiltin mismatch");
+        check(ReloadableEngineRegistry.applySyncPayload(r3Sync) == 5
+                && Math.abs(MagicDeliveryTable.get(MagicIds.Delivery.INSTANT).costMul() - 1.25f) < 1e-6f
+                && Math.abs(MagicInkTable.get(MagicIds.Ink.CHI).costMul() - 1.45f) < 1e-6f
+                && Math.abs(MagicEffectTable.get(MagicIds.Effect.DAMAGE).baseP() - 7.5f) < 1e-6f
+                && ArmorForgePart.CHEST_MAIN.inputCount() == 3
+                && BrewingFumes.color(BrewingFumes.EARTH_BREATH) == 0xB29263, "Batch R3 S2C sync round-trip mismatch");
+
+        // Reject fixed-key / semantic violations across all 5 Batch R3 tables without mutating active snapshots
+        String badEffectUnit = effectsJson.replaceFirst("\"unit\": \"HP\",", "\"unit\": \"SECONDS\",");
+        String badForgeTag = forgePartsJson.replaceFirst("forbidden_hex:materials/leathers", "forbidden_hex:materials/metals");
+        String badFumeCat = fumesJson.replaceFirst("\"category\": \"STANDARD\"", "\"category\": \"REFINED\"");
+        String badInkDupColor = inksJson.replaceFirst("#8C6239", "#FF6A2A");
+        String badDeliveryExec = deliveriesJson.replaceFirst("\"executor\": \"IMMEDIATE\"", "\"executor\": \"PROJECTILE\"");
+        var reloadR3Bad = ReloadableEngineRegistry.reloadFromBytes(Map.of(
+                "magic_effects.json", badEffectUnit.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "forge_parts.json", badForgeTag.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "brewing_fumes.json", badFumeCat.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "magic_inks.json", badInkDupColor.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "magic_deliveries.json", badDeliveryExec.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        check(reloadR3Bad.failed() == 5
+                && Math.abs(MagicEffectTable.get(MagicIds.Effect.DAMAGE).baseP() - 7.5f) < 1e-6f
+                && ArmorForgePart.CHEST_MAIN.inputCount() == 3
+                && BrewingFumes.color(BrewingFumes.EARTH_BREATH) == 0xB29263,
+                "Invalid Batch R3 fixed-key overrides must be rejected without mutating active snapshots: " + reloadR3Bad);
+
+        EngineTableSync.clearClientState();
+        check(Math.abs(MagicDeliveryTable.get(MagicIds.Delivery.INSTANT).costMul() - 1.0f) < 1e-6f
+                && Math.abs(MagicInkTable.get(MagicIds.Ink.CHI).costMul() - 1.3f) < 1e-6f
+                && Math.abs(MagicEffectTable.get(MagicIds.Effect.DAMAGE).baseP() - 6.0f) < 1e-6f
+                && ArmorForgePart.CHEST_MAIN.inputCount() == 2
+                && BrewingFumes.color(BrewingFumes.EARTH_BREATH) == 0xA08051
+                && ReloadableEngineRegistry.overriddenCount() == 0,
+                "Final Batch R3 clearClientState did not restore exact builtin baseline");
         EngineDiagnostics.clearServerState();
 
         // 6) ASM wiring verification for EngineTableSync & EngineTableReloadListener

@@ -90,8 +90,8 @@ public enum WeaponForgePart implements ForgeAssemblyPart {
     public Item template() { return template.get(); }
     public ResourceLocation materialTagId() { return SPECS.get(this).materialTagId(); }
     TagKey<Item> materialTag() { return TagHolder.TAGS.get(this); }
-    @Override public int inputCount() { return SPECS.get(this).inputCount(); }
-    @Override public int outputCount() { return SPECS.get(this).outputCount(); }
+    @Override public int inputCount() { return ForgePartTable.require(ForgePartTable.Domain.WEAPON, name()).inputCount(); }
+    @Override public int outputCount() { return ForgePartTable.require(ForgePartTable.Domain.WEAPON, name()).outputCount(); }
 
     @Override
     public Component materialHint() {

@@ -2,11 +2,16 @@ package com.example.akaishi.forbidden.engine;
 
 import com.example.akaishi.forbidden.altar.SourceAltarRules;
 import com.example.akaishi.forbidden.armor.ArmorMaterialStats;
+import com.example.akaishi.forbidden.armor.ForgePartTable;
 import com.example.akaishi.forbidden.brewing.BrewingEffectType;
+import com.example.akaishi.forbidden.brewing.BrewingFumes;
 import com.example.akaishi.forbidden.brewing.BrewingModifiers;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
+import com.example.akaishi.forbidden.magic.table.MagicDeliveryTable;
+import com.example.akaishi.forbidden.magic.table.MagicEffectTable;
+import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.nether.ecology.RemnantTrades;
 import com.example.akaishi.forbidden.sanity.SanityCogCurve;
 import com.example.akaishi.forbidden.sanity.content.SanityBuiltinFood;
@@ -60,7 +65,7 @@ public final class ReloadableEngineRegistry {
     private ReloadableEngineRegistry() {
     }
 
-    /** 触发全部 11 张可重载引擎表（Batch R1 开放表 5 张 + Batch R2 定键表 6 张）的静态注册（100% 离线安全）。 */
+    /** 触发全部 16 张可重载引擎表（Batch R1 开放表 5 张 + Batch R2/R3 定键表 11 张）的静态注册（100% 离线安全）。 */
     public static void ensureAllRegistered() {
         // Track 2A: open-count tables (5)
         RemnantTrades.loadSpecs();
@@ -68,13 +73,18 @@ public final class ReloadableEngineRegistry {
         BrewingModifiers.loadSpecs();
         SanityBuiltinFood.loadProfiles();
         SanityCogCurve.tierCount();
-        // Track 2B: fixed-key balance tables (6)
+        // Track 2B: fixed-key balance tables (Batch R2: 6 + Batch R3: 5 = 11)
         ArmorMaterialStats.materialCount();
         AncientSpell.UNDEAD_BANE.price();
         FamiliarBookSkill.TRAIL_CLAW.cost();
         BrewingEffectType.GLOWING.cost();
         WandPartCatalog.all();
         ReworkWordCatalog.all();
+        MagicDeliveryTable.size();
+        MagicInkTable.size();
+        MagicEffectTable.size();
+        ForgePartTable.all();
+        BrewingFumes.isAllowed(BrewingFumes.EVIL_BREATH);
     }
 
     public static synchronized <S> ReloadableEngineTable<S> register(

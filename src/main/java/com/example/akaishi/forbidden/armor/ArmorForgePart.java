@@ -88,8 +88,8 @@ public enum ArmorForgePart implements ForgeAssemblyPart {
     public Item template() { return template.get(); }
     public boolean matches(ItemStack stack) { return stack.is(item()); }
     public String id() { return SPECS.get(this).id(); }
-    public int inputCount() { return SPECS.get(this).inputCount(); }
-    public int outputCount() { return SPECS.get(this).outputCount(); }
+    public int inputCount() { return ForgePartTable.require(ForgePartTable.Domain.ARMOR, name()).inputCount(); }
+    public int outputCount() { return ForgePartTable.require(ForgePartTable.Domain.ARMOR, name()).outputCount(); }
     public ResourceLocation materialTagId() { return SPECS.get(this).materialTagId(); }
 
     @Override public Component materialHint() {

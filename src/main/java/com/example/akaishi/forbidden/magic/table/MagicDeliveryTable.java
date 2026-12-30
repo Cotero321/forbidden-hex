@@ -1,12 +1,16 @@
 package com.example.akaishi.forbidden.magic.table;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.magic.table.MagicDeliveryDef.Executor;
 import com.example.akaishi.forbidden.magic.table.MagicDeliveryDef.Pricing;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.example.akaishi.forbidden.magic.table.MagicIds.Delivery.*;
 
@@ -26,16 +30,26 @@ import static com.example.akaishi.forbidden.magic.table.MagicIds.Delivery.*;
  */
 public final class MagicDeliveryTable {
 
-    private static final Map<String, MagicDeliveryDef> BY_ID;
+    private static final Set<String> EXPECTED_IDS = Set.of(
+            INSTANT, PROJECTILE, CHANNEL, PLACE, ATTACH, ECHO, VOLLEY);
 
     /** 连发每发之间的固定间隔（秒 · §19.3 / §21.5 规则 3：墨不参与） */
     public static final float VOLLEY_INTERVAL_SECONDS = 0.1f;
 
-    static {
-        var entries = StartupTable.load("magic_deliveries.json", 7, MagicDeliveryTable::decode);
+    private static final ReloadableEngineTable<Map<String, MagicDeliveryDef>> TABLE = ReloadableEngineRegistry.register(
+            "magic_deliveries", "magic_deliveries.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildSnapshot(StartupTable.parse("magic_deliveries.json", bytes,
+                    EXPECTED_IDS.size(), MagicDeliveryTable::decode)),
+            Map::size, null);
+
+    private static Map<String, MagicDeliveryDef> buildSnapshot(List<MagicDeliveryDef> entries) {
         Map<String, MagicDeliveryDef> byId = new LinkedHashMap<>();
         for (var entry : entries) byId.put(entry.id(), entry);
-        BY_ID = Collections.unmodifiableMap(byId);
+        if (!byId.keySet().equals(EXPECTED_IDS)) {
+            throw new IllegalArgumentException("magic_deliveries.json override must keep exact 7 built-in delivery IDs");
+        }
+        return Collections.unmodifiableMap(byId);
     }
 
     private static MagicDeliveryDef decode(StartupTable.Row row) {
@@ -66,16 +80,16 @@ public final class MagicDeliveryTable {
 
     /** 全表（插入序固定，供自检 / 调试遍历） */
     public static Map<String, MagicDeliveryDef> all() {
-        return BY_ID;
+        return TABLE.get();
     }
 
     /** 按 id 取定义；未知 id 返回 {@code null} */
     public static MagicDeliveryDef get(String id) {
-        return BY_ID.get(id);
+        return TABLE.get().get(id);
     }
 
     /** 表内条目数（自检断言用） */
     public static int size() {
-        return BY_ID.size();
+        return TABLE.get().size();
     }
 }

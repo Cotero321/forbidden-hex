@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.magic.table;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 
 import java.util.Collections;
@@ -41,26 +43,30 @@ public final class MagicInkTable {
             MagicIds.Ink.YAO, MagicIds.Ink.AN,
             MagicIds.Ink.XING);
 
-    private static final Map<String, MagicInkDef> BY_ID;
     /** 表序（= 插入序 = 解锁梯队序）：粒子形态等按下标取资源的场合必须用它对齐 */
-    private static final List<String> ORDER;
+    private static final List<String> ORDER = EXPECTED_ORDER;
 
-    static {
-        var entries = StartupTable.load("magic_inks.json", EXPECTED_ORDER.size(), MagicInkTable::decode);
+    private static final ReloadableEngineTable<Map<String, MagicInkDef>> TABLE = ReloadableEngineRegistry.register(
+            "magic_inks", "magic_inks.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildSnapshot(StartupTable.parse("magic_inks.json", bytes,
+                    EXPECTED_ORDER.size(), MagicInkTable::decode)),
+            Map::size, null);
+
+    private static Map<String, MagicInkDef> buildSnapshot(List<MagicInkDef> entries) {
         Map<String, MagicInkDef> m = new LinkedHashMap<>();
         Set<Integer> colors = new HashSet<>();
         for (var entry : entries) {
             if (!colors.add(entry.rgb())) {
-                throw new IllegalStateException("Duplicate ink color in magic_inks.json for " + entry.id());
+                throw new IllegalArgumentException("Duplicate ink color in magic_inks.json for " + entry.id());
             }
             m.put(entry.id(), entry);
         }
         List<String> order = List.copyOf(m.keySet());
         if (!order.equals(EXPECTED_ORDER)) {
-            throw new IllegalStateException("magic_inks.json order mismatch: expected " + EXPECTED_ORDER + ", got " + order);
+            throw new IllegalArgumentException("magic_inks.json order mismatch: expected " + EXPECTED_ORDER + ", got " + order);
         }
-        BY_ID = Collections.unmodifiableMap(m);
-        ORDER = order;
+        return Collections.unmodifiableMap(m);
     }
 
     private static MagicInkDef decode(StartupTable.Row row) {
@@ -90,17 +96,17 @@ public final class MagicInkTable {
 
     /** 全表（**按解锁梯队排序**，供自检 / 调试 / 手册目录遍历） */
     public static Map<String, MagicInkDef> all() {
-        return BY_ID;
+        return TABLE.get();
     }
 
     /** 按 id 取定义；未知 id 返回 {@code null} */
     public static MagicInkDef get(String id) {
-        return BY_ID.get(id);
+        return TABLE.get().get(id);
     }
 
     /** 表内条目数（自检断言用） */
     public static int size() {
-        return BY_ID.size();
+        return TABLE.get().size();
     }
 
     /** 表序 id 列表（= 插入序）；粒子 json 的贴图序必须与本序一致 */

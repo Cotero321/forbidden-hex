@@ -1,9 +1,12 @@
 package com.example.akaishi.forbidden.magic.table;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,15 +35,40 @@ public final class MagicEffectTable {
             MagicIds.Effect.GATHER, MagicIds.Effect.LINK, MagicIds.Effect.TEMPORAL,
             MagicIds.Effect.VESSEL, MagicIds.Effect.TOLL);
 
-    private static final Map<String, MagicEffectDef> BY_ID;
+    private record EffectSemantics(MagicEffectDef.Unit unit, MagicEffectDef.Trend trend,
+                                   MagicEffectDef.Category category) {}
 
-    static {
-        var entries = StartupTable.load("magic_effects.json", KNOWN_EFFECTS.size(), MagicEffectTable::decode);
+    private static volatile Map<String, EffectSemantics> builtinSemantics;
+
+    private static final ReloadableEngineTable<Map<String, MagicEffectDef>> TABLE = ReloadableEngineRegistry.register(
+            "magic_effects", "magic_effects.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildSnapshot(StartupTable.parse("magic_effects.json", bytes,
+                    KNOWN_EFFECTS.size(), MagicEffectTable::decode), strict),
+            Map::size, null);
+
+    private static Map<String, MagicEffectDef> buildSnapshot(List<MagicEffectDef> entries, boolean strict) {
         Map<String, MagicEffectDef> m = new LinkedHashMap<>();
+        Map<String, EffectSemantics> semantics = new LinkedHashMap<>();
         for (var entry : entries) {
             m.put(entry.id(), entry);
+            semantics.put(entry.id(), new EffectSemantics(entry.unit(), entry.trend(), entry.category()));
         }
-        BY_ID = Collections.unmodifiableMap(m);
+        if (!m.keySet().equals(KNOWN_EFFECTS)) {
+            throw new IllegalArgumentException("magic_effects.json override must keep exact 20 built-in effect IDs");
+        }
+        if (strict) {
+            builtinSemantics = Map.copyOf(semantics);
+        } else if (builtinSemantics != null) {
+            for (var entry : semantics.entrySet()) {
+                EffectSemantics expected = builtinSemantics.get(entry.getKey());
+                if (!entry.getValue().equals(expected)) {
+                    throw new IllegalArgumentException("magic_effects.json override cannot change unit/trend/category for "
+                            + entry.getKey() + ": expected " + expected + ", got " + entry.getValue());
+                }
+            }
+        }
+        return Collections.unmodifiableMap(m);
     }
 
     private static MagicEffectDef decode(StartupTable.Row row) {
@@ -67,16 +95,16 @@ public final class MagicEffectTable {
 
     /** 全表（插入序固定，供自检 / 调试遍历） */
     public static Map<String, MagicEffectDef> all() {
-        return BY_ID;
+        return TABLE.get();
     }
 
     /** 按 id 取定义；未知 id 返回 {@code null}（调用方决定回退口径） */
     public static MagicEffectDef get(String id) {
-        return BY_ID.get(id);
+        return TABLE.get().get(id);
     }
 
     /** 表内条目数（自检断言用） */
     public static int size() {
-        return BY_ID.size();
+        return TABLE.get().size();
     }
 }
