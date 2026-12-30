@@ -47,6 +47,9 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         int top = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
         BlockPos ground = new BlockPos(x, top - 1, z);
         boolean nearPalace = PalaceProtection.chunkReserved(chunk, 16);
+        if (nearPalace) {
+            BlueprintTerrainSkirt.placeForEmberCourt(world, chunk);
+        }
         boolean outpost = EmberOutpost.place(world, chunk, ground);
         boolean free = !nearPalace && !outpost && !landmark && !EmberSettlement.reserved(world, chunk)
                 && !EmberRuins.candidate(world.getSeed(), chunk, false);

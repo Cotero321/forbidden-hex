@@ -25,14 +25,6 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  */
 public final class PalacePartitionPiece extends StructurePiece {
     public static final int BLUEPRINT = 2;
-    private static final int FOUNDATION_FLOOR_LIMIT = 16;
-    private static final int CLIFF_CLEAR_MAX_Y = 255;
-
-    private static final ResourceLocation LOOT_TOMB = new ResourceLocation("forbidden_hex", "chests/ember_tomb");
-    private static final ResourceLocation LOOT_CARGO = new ResourceLocation("forbidden_hex", "chests/ember_cargo");
-    private static final ResourceLocation LOOT_CITY = new ResourceLocation("forbidden_hex", "chests/ember_city");
-    private static final ResourceLocation LOOT_FOUNDRY = new ResourceLocation("forbidden_hex", "chests/ember_foundry");
-    private static final ResourceLocation LOOT_WAYSTATION = new ResourceLocation("forbidden_hex", "chests/ember_waystation");
 
     private final PalacePrototypeLayout.Plan plan;
     private final int layout;
@@ -74,30 +66,9 @@ public final class PalacePartitionPiece extends StructurePiece {
         return layout;
     }
 
-    /** Maps a chest's canonical blueprint coordinate (u, localY, v) to its thematic Ember loot table. */
+    /** 从 FHPL v3 内嵌元数据解析箱子所在分区对应的【余烬】主题战利品表。 */
     public static ResourceLocation chestLootTableFor(int u, int localY, int v) {
-        if (localY <= 15) {
-            if (u >= 163) return LOOT_CARGO;     // East Undercroft Royal Treasury
-            if (u <= 92) return LOOT_CITY;       // West Undercroft Arcane Cellar
-            return LOOT_TOMB;                    // Central Royal Crypt & North Reliquary Vault
-        }
-        if (v >= 220) {
-            if (localY >= 30) return LOOT_TOMB;  // Upper Gatehouse Winch Gallery
-            return u < 128 ? LOOT_FOUNDRY : LOOT_WAYSTATION; // West Barracks / East Registry
-        }
-        if (localY >= 36) {
-            return LOOT_CARGO;                   // Climbable Towers & Bell Chambers
-        }
-        if (localY >= 34) {
-            return LOOT_TOMB;                    // 2F Triforium & Wing Mezzanines
-        }
-        if (u < 94) {
-            return v >= 107 ? LOOT_WAYSTATION : LOOT_CITY; // West Banquet / Archive & Queen Study
-        }
-        if (u >= 162) {
-            return v >= 107 ? LOOT_FOUNDRY : LOOT_CARGO;   // East Armory / Chapel & Royal Bedchamber
-        }
-        return LOOT_TOMB;
+        return PalaceBlueprint.get().metadata().resolveLootTable(u, localY, v);
     }
 
     @Override
@@ -128,19 +99,23 @@ public final class PalacePartitionPiece extends StructurePiece {
             PalaceBlueprint.get().visit(plan, owned, (pos, state, u, localY, v) -> {
                 level.setBlock(pos, state, 2);
                 if (state.is(Blocks.CHEST) && level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
-                    chest.setLootTable(chestLootTableFor(u, localY, v), seed ^ pos.asLong());
+                    ResourceLocation loot = chestLootTableFor(u, localY, v);
+                    if (loot != null) {
+                        chest.setLootTable(loot, seed ^ pos.asLong());
+                    }
                 }
             });
         }
 
         // Extend monumental dark plinth downward from ORIGIN_Y - 1 until grounded on natural Ember terrain.
+        BlueprintMetadata.TerrainPolicy policy = PalaceBlueprint.get().metadata().terrainPolicy();
         BlockState obsidian = Blocks.OBSIDIAN.defaultBlockState();
         BlockState cinderBricks = EmberMasonry.BRICKS.get().defaultBlockState();
         BlockState blackstone = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
         var cursor = new BlockPos.MutableBlockPos();
-        int clearTop = Math.min(CLIFF_CLEAR_MAX_Y, level.getMaxBuildHeight() - 1);
-        int floorLimit = Math.max(FOUNDATION_FLOOR_LIMIT, level.getMinBuildHeight());
+        int clearTop = Math.min(policy.cliffClearMaxY(), level.getMaxBuildHeight() - 1);
+        int floorLimit = Math.max(policy.foundationFloorLimit(), level.getMinBuildHeight());
 
         for (int z = minZ; z <= maxZ; z++) {
             for (int x = minX; x <= maxX; x++) {

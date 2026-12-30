@@ -1,17 +1,21 @@
 package com.example.akaishi.forbidden.boss.agaitolos.arena;
 
+import com.example.akaishi.forbidden.nether.worldgen.BlueprintMetadata;
+import com.example.akaishi.forbidden.nether.worldgen.PalaceBlueprint;
 import com.example.akaishi.forbidden.nether.worldgen.PalacePrototypeLayout;
 import net.minecraft.core.BlockPos;
 
+import java.util.List;
+
 /**
- * 本源王座殿的<b>殿堂战场几何</b>（对齐新版 256×104×256 {@code ember_court_v2.fhpl}）。
+ * 本源王座殿的<b>殿堂战场几何</b>（完全由 FHPL v3 {@code ember_court_v3.fhpl} 内嵌元数据驱动）。
  * <p>
  * 坐标约定：宫城局部 (u, localY, v)，u 向东、v 向南，原点为宫城西北角；世界 y = localY + 96
  * （{@link PalacePrototypeLayout#ORIGIN_Y}）。整座宫城共用一个 {@code quarterTurns}，
  * 局部 ↔ 世界的换算直接复用 {@link PalacePrototypeLayout.Plan#world} / {@link PalacePrototypeLayout.Plan#source}。
  * <p>
- * {@link #SEAL_BOXES} 对应王座长厅全部 5 处通往其他室内空间的门洞（南正门、东西翼一层门洞、东西二层楼座口），
- * 全部严格落在长厅矩形之外。矩形一律半开区间 {@code [u0, v0, u1, v1)}；封门盒为闭区间。
+ * 全部功能锚点、区域盒与 5 处门洞封门盒均在首次访问时惰性读取自 {@link PalaceBlueprint#metadata()}，
+ * 既零硬编码，又不提前触发注册表未就绪时的蓝图加载。
  */
 public record ThroneHall(PalacePrototypeLayout.Plan transform) {
 
@@ -21,32 +25,30 @@ public record ThroneHall(PalacePrototypeLayout.Plan transform) {
     public static final int THRONE_FEET_Y = 28 + LOCAL_Y_OFFSET;
     public static final int CEILING_Y = 66 + LOCAL_Y_OFFSET;
     public static final int HALL_TOP_Y = 67 + LOCAL_Y_OFFSET;
+    static final int DOOR_WIDTH = 16;
 
-    /** 中央无柱战斗带 52×68（u 102..153, v 68..135）。 */
-    static final int[] COMBAT_CORE = {102, 68, 154, 136};
-    /** 含侧廊的扩展殿室。 */
-    static final int[] EXTENDED_ROOM = {94, 58, 162, 140};
-    /** 王座长厅全幅（u 94..161, v 34..143）。 */
-    static final int[] NAVE = {94, 34, 162, 144};
-    /** 王座台（u 112..144, v 34..58）。 */
-    static final int[] THRONE_DAIS = {112, 34, 145, 59};
-    /** 殿门：门洞 u 120..135（中心 128，宽 16）；玩家入口取门墙内侧 v 140。 */
-    static final int DOOR_CENTER_U = 128, DOOR_V = 140, DOOR_WIDTH = 16;
+    /** 惰性缓存 FHPL v3 内嵌元数据中的殿堂锚点、区域盒与封门盒前缀和。 */
+    private static final class MetaHolder {
+        static final BlueprintMetadata META = PalaceBlueprint.get().metadata();
+        static final BlueprintMetadata.Anchor THRONE_SEAT = META.requireAnchor("throne_seat");
+        static final BlueprintMetadata.Anchor THRONE_STAND = META.requireAnchor("throne_stand");
+        static final BlueprintMetadata.Anchor BOSS_START = META.requireAnchor("boss_start");
+        static final BlueprintMetadata.Anchor ENTRY = META.requireAnchor("entry");
+        static final BlueprintMetadata.Anchor ENTRANCE_APPROACH = META.requireAnchor("entrance_approach");
+        static final BlueprintMetadata.Box3i COMBAT_CORE = META.requireRegion("combat_core");
+        static final BlueprintMetadata.Box3i EXTENDED_ROOM = META.requireRegion("extended_room");
+        static final BlueprintMetadata.Box3i NAVE = META.requireRegion("nave");
+        static final BlueprintMetadata.Box3i HALL_BOUNDS = META.requireRegion("hall_bounds");
+        static final BlueprintMetadata.Box3i THRONE_DAIS = META.requireRegion("throne_dais");
+        static final List<BlueprintMetadata.Box3i> SEAL_BOXES = META.sealBoxes();
+        static final int[] SEAL_PREFIX = buildPrefix(SEAL_BOXES);
 
-    /** 封门盒 {u0,u1,v0,v1,y0,y1}（闭区间，y 为 localY），共 5 处门洞 1134 格。 */
-    static final int[][] SEAL_BOXES = {
-            {120, 136, 144, 145, 20, 32},
-            {92, 93, 91, 101, 20, 32},
-            {162, 163, 91, 101, 20, 32},
-            {92, 93, 94, 98, 35, 40},
-            {162, 163, 94, 98, 35, 40},
-    };
-    private static final int[] SEAL_PREFIX = new int[SEAL_BOXES.length + 1];
-
-    static {
-        for (int i = 0; i < SEAL_BOXES.length; i++) {
-            int[] b = SEAL_BOXES[i];
-            SEAL_PREFIX[i + 1] = SEAL_PREFIX[i] + (b[1] - b[0] + 1) * (b[3] - b[2] + 1) * (b[5] - b[4] + 1);
+        private static int[] buildPrefix(List<BlueprintMetadata.Box3i> boxes) {
+            int[] prefix = new int[boxes.size() + 1];
+            for (int i = 0; i < boxes.size(); i++) {
+                prefix[i + 1] = prefix[i] + boxes.get(i).volume();
+            }
+            return prefix;
         }
     }
 
@@ -67,6 +69,10 @@ public record ThroneHall(PalacePrototypeLayout.Plan transform) {
         return transform.world(u, localY + LOCAL_Y_OFFSET, v);
     }
 
+    private BlockPos toWorld(BlueprintMetadata.Anchor anchor) {
+        return toWorld(anchor.u(), anchor.localY(), anchor.v());
+    }
+
     /** 世界坐标 → 宫城局部 {u, v}。 */
     public int[] toLocal(BlockPos pos) {
         return transform.source(pos.getX(), pos.getZ());
@@ -74,31 +80,31 @@ public record ThroneHall(PalacePrototypeLayout.Plan transform) {
 
     /** 御座（开场、转阶段、大招的舞台中心）。 */
     public BlockPos throneSeat() {
-        return toWorld(128, 28, 41);
+        return toWorld(MetaHolder.THRONE_SEAT);
     }
 
     /** 站在王座前的台面，避开御座本身的碰撞箱（亦供开场过场舞台锚点复用）。 */
     public BlockPos throneStand() {
-        return toWorld(128, 28, 55);
+        return toWorld(MetaHolder.THRONE_STAND);
     }
 
     /** 开战后女王的落脚点。 */
     public BlockPos bossStart() {
-        return toWorld(128, 20, 100);
+        return toWorld(MetaHolder.BOSS_START);
     }
 
     /** 玩家入口：殿门内侧中央（越界玩家被送回这里）。 */
     public BlockPos entry() {
-        return toWorld(DOOR_CENTER_U, 20, DOOR_V);
+        return toWorld(MetaHolder.ENTRY);
     }
 
     /** 殿门横向跨度在局部 u 轴上的半开区间。 */
     public int doorMinU() {
-        return DOOR_CENTER_U - DOOR_WIDTH / 2;
+        return MetaHolder.ENTRY.u() - DOOR_WIDTH / 2;
     }
 
     public int doorMaxU() {
-        return DOOR_CENTER_U + DOOR_WIDTH / 2;
+        return MetaHolder.ENTRY.u() + DOOR_WIDTH / 2;
     }
 
     enum EntranceSection { ELSEWHERE, APPROACH, PASSAGE, INSIDE }
@@ -106,70 +112,70 @@ public record ThroneHall(PalacePrototypeLayout.Plan transform) {
     EntranceSection entranceSection(BlockPos pos) {
         if (pos.getY() < FEET_Y || pos.getY() >= FEET_Y + 8) return EntranceSection.ELSEWHERE;
         int[] local = toLocal(pos);
-        if (local[0] < doorMinU() || local[0] >= doorMaxU() || local[1] < DOOR_V - 4 || local[1] >= 156) {
+        int doorV = MetaHolder.ENTRY.v();
+        if (local[0] < doorMinU() || local[0] >= doorMaxU() || local[1] < doorV - 4 || local[1] >= doorV + 16) {
             return EntranceSection.ELSEWHERE;
         }
-        if (local[1] >= 149) return EntranceSection.APPROACH;
-        return local[1] >= 144 ? EntranceSection.PASSAGE : EntranceSection.INSIDE;
+        if (local[1] >= doorV + 9) return EntranceSection.APPROACH;
+        return local[1] >= doorV + 4 ? EntranceSection.PASSAGE : EntranceSection.INSIDE;
     }
 
     BlockPos entranceApproach() {
-        return toWorld(DOOR_CENTER_U, 20, 150);
+        return toWorld(MetaHolder.ENTRANCE_APPROACH);
     }
 
     /** 是否在王座长厅内（脚面至拱顶）。 */
     public boolean inNave(BlockPos pos) {
-        return inRect(NAVE, pos, FEET_Y, CEILING_Y);
+        return inBox(MetaHolder.NAVE, pos);
     }
 
     /** 战场边界：长厅矩形、脚面至殿内最高处（含山墙窗高度）。越出即视为离场。 */
     public boolean inHall(BlockPos pos) {
-        return inRect(NAVE, pos, FEET_Y, HALL_TOP_Y);
+        return inBox(MetaHolder.HALL_BOUNDS, pos);
     }
 
     public boolean inExtendedRoom(BlockPos pos) {
-        return inRect(EXTENDED_ROOM, pos, FEET_Y, CEILING_Y);
+        return inBox(MetaHolder.EXTENDED_ROOM, pos);
     }
 
     public boolean inCombatCore(BlockPos pos) {
-        return inRect(COMBAT_CORE, pos, FEET_Y, CEILING_Y);
+        return inBox(MetaHolder.COMBAT_CORE, pos);
     }
 
     public boolean onThroneDais(BlockPos pos) {
-        return inRect(THRONE_DAIS, pos, THRONE_FEET_Y, CEILING_Y);
+        return inBox(MetaHolder.THRONE_DAIS, pos);
     }
 
     /** 封门格总数（含原本就是实心、不必放方块的格子）。 */
     public static int sealCellCount() {
-        return SEAL_PREFIX[SEAL_BOXES.length];
+        return MetaHolder.SEAL_PREFIX[MetaHolder.SEAL_BOXES.size()];
     }
 
     public static int sealBoxCount() {
-        return SEAL_BOXES.length;
+        return MetaHolder.SEAL_BOXES.size();
     }
 
     /** 封门盒副本 {u0,u1,v0,v1,y0,y1}（localY）。 */
     public static int[] sealBox(int i) {
-        return SEAL_BOXES[i].clone();
+        return MetaHolder.SEAL_BOXES.get(i).toArray();
     }
 
     /** 第 index 个封门格的局部坐标，写入 out = {u, localY, v}；顺序为盒→y→v→u，确定且可续做。 */
     public static void sealCell(int index, int[] out) {
         int box = 0;
-        while (SEAL_PREFIX[box + 1] <= index) box++;
-        int[] b = SEAL_BOXES[box];
-        int k = index - SEAL_PREFIX[box];
-        int nu = b[1] - b[0] + 1, nv = b[3] - b[2] + 1;
-        out[0] = b[0] + k % nu;
-        out[2] = b[2] + (k / nu) % nv;
-        out[1] = b[4] + k / (nu * nv);
+        while (MetaHolder.SEAL_PREFIX[box + 1] <= index) box++;
+        BlueprintMetadata.Box3i b = MetaHolder.SEAL_BOXES.get(box);
+        int k = index - MetaHolder.SEAL_PREFIX[box];
+        int nu = b.maxU() - b.minU() + 1;
+        int nv = b.maxV() - b.minV() + 1;
+        out[0] = b.minU() + k % nu;
+        out[2] = b.minV() + (k / nu) % nv;
+        out[1] = b.minY() + k / (nu * nv);
     }
 
-    private boolean inRect(int[] rect, BlockPos pos, int minY, int maxY) {
-        if (pos.getY() < minY || pos.getY() > maxY) {
-            return false;
-        }
+    private boolean inBox(BlueprintMetadata.Box3i box, BlockPos pos) {
+        int localY = pos.getY() - LOCAL_Y_OFFSET;
         int[] local = toLocal(pos);
-        return local[0] >= rect[0] && local[0] < rect[2] && local[1] >= rect[1] && local[1] < rect[3];
+        return box.contains(local[0], localY, local[1]);
     }
 }

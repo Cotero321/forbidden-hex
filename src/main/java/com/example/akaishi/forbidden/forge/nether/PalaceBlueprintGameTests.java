@@ -1,14 +1,19 @@
 package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.forbidden.ember.EmberCourtBlocks;
+import com.example.akaishi.forbidden.nether.worldgen.BlueprintMetadata;
+import com.example.akaishi.forbidden.nether.worldgen.BlueprintTerrainSkirt;
+import com.example.akaishi.forbidden.nether.worldgen.ChunkColumnBlueprint;
 import com.example.akaishi.forbidden.nether.worldgen.NetherLandmarkPlanner;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceBlueprint;
 import com.example.akaishi.forbidden.nether.worldgen.PalacePartitionPiece;
 import com.example.akaishi.forbidden.nether.worldgen.PalacePartitionStructure;
+import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import com.example.akaishi.forbidden.nether.worldgen.PalacePrototypeLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -17,10 +22,11 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 新版 256×104×256 烬源王庭蓝图的加载、关键点、43 箱子分区战利品映射与四向旋转写入检查。 */
+/** FHPL v3 通用蓝图引擎、烬源王庭内嵌元数据、43 箱子分区战利品、四向旋转与外围自然护坡校验。 */
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class PalaceBlueprintGameTests {
@@ -54,8 +60,59 @@ public final class PalaceBlueprintGameTests {
                 }
             });
         }
-        h.assertTrue(chests[0] == 43, "Expected 43 chests in ember_court_v2, got " + chests[0]);
+        h.assertTrue(chests[0] == 43, "Expected 43 chests in ember_court_v3, got " + chests[0]);
         h.assertTrue(lootTables.size() == 5, "Expected 5 distinct chest loot zones, got " + lootTables);
+
+        // 校验 FHPL v3 内嵌元数据与外围自然护坡策略
+        BlueprintMetadata meta = bp.metadata();
+        h.assertTrue("forbidden_hex:ember_court".equals(meta.id().toString()) && meta.originY() == 96,
+                "Unexpected FHPL v3 metadata header: " + meta.id());
+        h.assertTrue(meta.anchors().size() == 5 && meta.regions().size() == 5 && meta.sealBoxes().size() == 5,
+                "Expected 5 anchors, 5 regions, 5 seal boxes in FHPL v3 metadata");
+        BlueprintMetadata.TerrainPolicy policy = meta.terrainPolicy();
+        h.assertTrue(policy.hasSkirt() && policy.skirtWidth() == 14 && policy.foundationFloorLimit() == 16,
+                "Unexpected terrain policy: " + policy);
+
+        // 校验通用 ChunkColumnBlueprint FHPL v3 二进制编码与往返解析
+        byte[] dummySha = new byte[32];
+        dummySha[0] = 0x5A;
+        byte[] col = new byte[16 * 16 * 16];
+        col[1 * 256 + 2 * 16 + 3] = 1;
+        var miniMeta = new BlueprintMetadata(
+                new ResourceLocation("forbidden_hex", "mini_ruin_probe"), 64,
+                Map.of("spawn", new BlueprintMetadata.Anchor(3, 1, 2)),
+                Map.of("room", new BlueprintMetadata.Box3i(0, 15, 0, 15, 0, 15)),
+                List.of(), new ResourceLocation("forbidden_hex", "chests/ember_tomb"),
+                List.of(), new BlueprintMetadata.TerrainPolicy(12, 240, 8, 16, 3.0f, true));
+        byte[] encoded = ChunkColumnBlueprint.encodeV3(dummySha, 16, 16, 16, miniMeta,
+                List.of("minecraft:air", "minecraft:obsidian"), List.of(col));
+        ChunkColumnBlueprint decoded = ChunkColumnBlueprint.loadBytes(encoded, "5a00");
+        h.assertTrue(decoded.sizeX() == 16 && decoded.height() == 16 && decoded.sizeZ() == 16
+                        && decoded.sourceState(3, 1, 2).is(Blocks.OBSIDIAN)
+                        && decoded.metadata().requireAnchor("spawn").equals(new BlueprintMetadata.Anchor(3, 1, 2))
+                        && decoded.metadata().terrainPolicy().skirtWidth() == 8,
+                "FHPL v3 generic round-trip failed");
+
+        // 校验外围自然护坡（Terrain Skirt）数学合同：核心内忽略、墙根无缝衔接、随距外缘自然降落且不击穿洞穴底限
+        long seed = 424242L;
+        h.assertTrue(BlueprintTerrainSkirt.sampleSkirtTopY(seed, 2048, 2048,
+                PalaceProtection.CORE_MIN_X, PalaceProtection.CORE_MIN_Z,
+                PalaceProtection.CORE_MAX_X, PalaceProtection.CORE_MAX_Z, 96, policy) == Integer.MIN_VALUE,
+                "Skirt must not write inside palace core");
+        int nearWallY = BlueprintTerrainSkirt.sampleSkirtTopY(seed, PalaceProtection.CORE_MIN_X - 1, 2048,
+                PalaceProtection.CORE_MIN_X, PalaceProtection.CORE_MIN_Z,
+                PalaceProtection.CORE_MAX_X, PalaceProtection.CORE_MAX_Z, 96, policy);
+        int midSkirtY = BlueprintTerrainSkirt.sampleSkirtTopY(seed, PalaceProtection.CORE_MIN_X - 10, 2048,
+                PalaceProtection.CORE_MIN_X, PalaceProtection.CORE_MIN_Z,
+                PalaceProtection.CORE_MAX_X, PalaceProtection.CORE_MAX_Z, 96, policy);
+        int farOutY = BlueprintTerrainSkirt.sampleSkirtTopY(seed, PalaceProtection.CORE_MIN_X - 24, 2048,
+                PalaceProtection.CORE_MIN_X, PalaceProtection.CORE_MIN_Z,
+                PalaceProtection.CORE_MAX_X, PalaceProtection.CORE_MAX_Z, 96, policy);
+        h.assertTrue(nearWallY == 95, "Skirt adjacent to wall must flush-meet ORIGIN_Y - 1 (95), got " + nearWallY);
+        h.assertTrue(midSkirtY < nearWallY && midSkirtY >= policy.foundationFloorLimit(),
+                "Skirt must slope down organically above floorLimit, got " + midSkirtY);
+        h.assertTrue(farOutY == Integer.MIN_VALUE, "Skirt must terminate outside width+noise envelope");
+
         int t = PalacePartitionStructure.quarterTurnsForSeed(123456789L);
         h.assertTrue(t >= 0 && t < 4 && t == PalacePartitionStructure.quarterTurnsForSeed(123456789L),
                 "Seed rotation must be deterministic in [0, 3]");
