@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.magic.rework;
 
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
 import com.example.akaishi.forbidden.engine.EngineNetwork;
+import com.example.akaishi.forbidden.engine.EngineNetworkAoi;
 import com.mojang.logging.LogUtils;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -212,9 +214,14 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
 
     private static void sendLocal(ServerLevel level, Vec3 contact, ReworkCastFx event) {
         var hidden = hiddenRecipient(level, event);
+        int culled = 0;
         for (var viewer : level.players()) {
             if (!maySee(viewer, event.casterId(), hidden)) continue;
-            if (viewer.connection == null || viewer.distanceToSqr(contact) > 96d * 96d) continue;
+            if (!EngineNetworkAoi.isConnected(viewer)) continue;
+            if (!EngineNetworkAoi.isWithinRange(viewer.position(), contact, 96.0)) {
+                culled++;
+                continue;
+            }
             try {
                 if (!ReworkPresentationProtocol.supported(viewer)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
@@ -224,6 +231,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 LogUtils.getLogger().warn("Could not send spell contact feedback", failure);
             }
         }
+        if (culled > 0) EngineDiagnostics.aoiCulled(EVENT, culled);
     }
 
     private static boolean maySee(ServerPlayer viewer, int casterId, LivingEntity hidden) {
@@ -248,8 +256,13 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         if (sound == Sound.RESULT || !level.isLoaded(net.minecraft.core.BlockPos.containing(at))) return;
         var event = new ReworkCastFx(UUID.randomUUID(), 1, Phase.SOUND, level.getGameTime(), -1,
                 InteractionHand.MAIN_HAND, at, at, -1, 0, 1, 0, (short) sound.ordinal());
+        int culled = 0;
         for (var viewer : level.players()) {
-            if (viewer.connection == null || viewer.distanceToSqr(at) > 96d * 96d) continue;
+            if (!EngineNetworkAoi.isConnected(viewer)) continue;
+            if (!EngineNetworkAoi.isWithinRange(viewer.position(), at, 96.0)) {
+                culled++;
+                continue;
+            }
             try {
                 if (!ReworkPresentationProtocol.supported(viewer)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
@@ -259,6 +272,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 LogUtils.getLogger().warn("Could not send rework sound {}", sound, failure);
             }
         }
+        if (culled > 0) EngineDiagnostics.aoiCulled(EVENT, culled);
     }
 
     /** State receipts belong to the original live owner and level; dimension/death/unload cleanup is silent. */
@@ -334,10 +348,16 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             long elapsed = level.getGameTime() - screenState.worldTick();
             if (elapsed <= 0 || elapsed >= screenState.reason() || elapsed % 5 != 0) return;
             observers.removeIf(viewer -> viewer.isRemoved() || viewer.level() != level);
+            int culled = 0;
             for (var player : level.players()) {
-                if (!observers.contains(player) && player.distanceToSqr(center) <= 96d * 96d)
+                if (observers.contains(player) || !EngineNetworkAoi.isConnected(player)) continue;
+                if (EngineNetworkAoi.isWithinRange(player.position(), center, 96.0)) {
                     send(player, screenState);
+                } else {
+                    culled++;
+                }
             }
+            if (culled > 0) EngineDiagnostics.aoiCulled(EVENT, culled);
         }
 
         void ripple(Vec3 at, Vec3 normal, boolean exhausted) {
@@ -436,17 +456,25 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                     origin, end, target, effectIndex, ratio, digest, reason);
             if (phase == Phase.SCREEN) screenState = event;
             var hidden = hiddenRecipient(level, event);
+            int culled = 0;
             for (var player : level.players()) {
                 if (casterOnly && player != caster) continue;
-                if (player.connection == null || !player.connection.connection.isConnected()) continue;
+                if (!EngineNetworkAoi.isConnected(player)) continue;
                 if (!maySee(player, event.casterId(), hidden) || !maySee(player, event.casterId(), hiddenStart)) continue;
                 if (player != caster && (phase == Phase.ARM
                         || phase == Phase.SOUND && (reason == Sound.TRIGGER_ARM.ordinal() || reason == Sound.SENSE_FOUND.ordinal()))) continue;
                 boolean terminal = phase == Phase.STOP;
                 if (terminal && !observers.contains(player)) continue;
-                if (!terminal && (caster.level() != level || player.distanceToSqr(origin) > 96d * 96d && player.distanceToSqr(end) > 96d * 96d)) continue;
+                if (!terminal) {
+                    if (caster.level() != level) continue;
+                    if (!EngineNetworkAoi.isWithinSegmentRange(player.position(), origin, end, 96.0)) {
+                        culled++;
+                        continue;
+                    }
+                }
                 send(player, event);
             }
+            if (culled > 0) EngineDiagnostics.aoiCulled(EVENT, culled);
             if (closed) observers.clear();
         }
 

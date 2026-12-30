@@ -456,6 +456,21 @@ public final class ServerLifecycleSelfTest {
         ancientFxCalls.values().forEach(ancientAll::addAll);
         check(ancientAll.contains(ENGINE_DIAG + "#aoiCulled"),
                 "AncientSpellFx.send must report AOI culled recipients");
+        var reworkFxCalls = scanMethodCalls(classesRoot, BASE + "magic/rework/ReworkCastFx");
+        Set<String> reworkAll = new LinkedHashSet<>();
+        reworkFxCalls.values().forEach(reworkAll::addAll);
+        var reworkStreamCalls = scanMethodCalls(classesRoot, BASE + "magic/rework/ReworkCastFx$Stream");
+        reworkStreamCalls.values().forEach(reworkAll::addAll);
+        check(reworkAll.contains(ENGINE_DIAG + "#aoiCulled")
+                        && reworkAll.contains(BASE + "engine/EngineNetworkAoi#isWithinRange")
+                        && reworkAll.contains(BASE + "engine/EngineNetworkAoi#isWithinSegmentRange"),
+                "ReworkCastFx must route distance filtering via EngineNetworkAoi and report aoiCulled");
+        var actionNetCalls = scanMethodCalls(classesRoot, BASE + "action/net/ActionNetwork");
+        Set<String> actionNetAll = new LinkedHashSet<>();
+        actionNetCalls.values().forEach(actionNetAll::addAll);
+        check(actionNetAll.contains(ENGINE_DIAG + "#aoiCulled")
+                        && actionNetAll.contains(BASE + "engine/EngineNetworkAoi#isWithinRange"),
+                "ActionNetwork.broadcast must route tracking range via EngineNetworkAoi and report aoiCulled");
         var diagCalls = scanMethodCalls(classesRoot, ENGINE_DIAG);
         Set<String> diagAll = new LinkedHashSet<>();
         diagCalls.values().forEach(diagAll::addAll);

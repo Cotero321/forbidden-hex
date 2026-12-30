@@ -7,7 +7,9 @@ import com.example.akaishi.forbidden.action.core.ActionHost;
 import com.example.akaishi.forbidden.action.core.ActionInstance;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
 import com.example.akaishi.forbidden.engine.EngineNetwork;
+import com.example.akaishi.forbidden.engine.EngineNetworkAoi;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponItem;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.nbt.CompoundTag;
@@ -459,17 +461,24 @@ public final class ActionNetwork {
         EntityActionSyncS2C packet = EntityActionSyncS2C.fromState(
                 entity.getId(), channel, instance, serverLevel.getGameTime());
         ServerChunkCache chunkSource = serverLevel.getChunkSource();
-        int range = entity.getType().clientTrackingRange() * 16;
-        double maxDistSq = (double) range * range;
+        double maxDist = entity.getType().clientTrackingRange() * 16.0;
         List<ServerPlayer> chunkWatchers = chunkSource.chunkMap.getPlayers(entity.chunkPosition(), false);
         boolean sentSelf = false;
+        int culled = 0;
         for (ServerPlayer viewer : chunkWatchers) {
             if (viewer == entity) {
                 sentSelf = true;
                 sendToPlayer(viewer, packet);
-            } else if (viewer.distanceToSqr(entity) <= maxDistSq) {
+            } else if (!EngineNetworkAoi.isConnected(viewer)) {
+                continue;
+            } else if (EngineNetworkAoi.isWithinRange(viewer.position(), entity.position(), maxDist)) {
                 sendToPlayer(viewer, packet);
+            } else {
+                culled++;
             }
+        }
+        if (culled > 0) {
+            EngineDiagnostics.aoiCulled(SYNC_CHANNEL, culled);
         }
         if (!sentSelf && entity instanceof ServerPlayer self) {
             sendToPlayer(self, packet);
@@ -491,8 +500,7 @@ public final class ActionNetwork {
     }
 
     public static void sendToPlayer(ServerPlayer player, EntityActionSyncS2C packet) {
-        if (player == null || packet == null || player.connection == null
-                || player.connection.connection == null || !player.connection.connection.isConnected()) {
+        if (packet == null || !EngineNetworkAoi.isConnected(player)) {
             return;
         }
         EngineNetwork.sendToPlayer(player, SYNC_CHANNEL, packet.encode());
