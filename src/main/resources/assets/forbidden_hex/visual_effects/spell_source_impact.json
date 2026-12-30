@@ -516,6 +516,104 @@
       "end_size": 0.16,
       "fade": 0.45,
       "tint_end": 0.85
+    },
+    {
+      "id": "source_sigil_decal",
+      "name": "贴花 · 贴地星盘着弹印投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#7F68FF",
+      "accent": "#FFE5B4",
+      "glow": 0.54,
+      "keys": [
+        { "at": 0, "scale": 0.38, "alpha": 0.6, "offset": [0, 0, 0], "spin": 0, "ease": "out" },
+        { "at": 0.28, "scale": 1.02, "alpha": 0.58, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 1.16, "alpha": 0, "offset": [0, 0, 0], "spin": 0, "ease": "linear" }
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "radius": 2.35,
+      "depth": 1.15,
+      "rotation": [0, 1, 0],
+      "flow_speed": 0.72,
+      "dissolve_at": 0.42,
+      "noise": 0.76
+    },
+    {
+      "id": "source_bloom_dome",
+      "name": "体积 · 3D 源质着弹绽华穹顶",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#A78BFA",
+      "accent": "#FFF6DC",
+      "glow": 0.62,
+      "keys": [
+        { "at": 0, "scale": 0.3, "alpha": 0.58, "offset": [0, 0, 0], "spin": 0, "ease": "out" },
+        { "at": 0.36, "scale": 1.02, "alpha": 0.52, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 1.28, "alpha": 0, "offset": [0, 0, 0], "spin": 0, "ease": "linear" }
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "primitive": "hemisphere",
+      "radius": 1.85,
+      "height": 1.35,
+      "thickness": 0.2,
+      "segments": 24,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [0, 1, 0],
+      "flow_speed": 1.35,
+      "dissolve_at": 0.34,
+      "noise": 0.74,
+      "fresnel": 1.4
+    },
+    {
+      "id": "gpu_source_motes",
+      "name": "GPU 粒子 · 源质绽华浮升微尘",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 25,
+      "color": "#C4B5FD",
+      "accent": "#FFE9B5",
+      "glow": 0.86,
+      "keys": [
+        { "at": 0, "scale": 1, "alpha": 1, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 0.88, "alpha": 0.78, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" }
+      ],
+      "position": [0, 0.28, 0],
+      "follow": "",
+      "rate": 1.4,
+      "lifetime": 18,
+      "velocity": [0, 0.1, 0],
+      "spread": 0.3,
+      "gravity": -0.002,
+      "swirl": 16,
+      "radius": 0.066,
+      "sprite": "",
+      "stretch": 1.15,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 3137,
+        "emitters": 1,
+        "bursts": [
+          { "tick": 0, "count": 34 },
+          { "tick": 4, "count": 16 }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.52,
+      "cone": 0,
+      "drag": 0.08,
+      "end_size": 0.15,
+      "fade": 0.45,
+      "tint_end": 0.86
     }
   ]
 }

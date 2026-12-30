@@ -664,6 +664,104 @@
       "end_size": 0.14,
       "fade": 0.42,
       "tint_end": 0.85
+    },
+    {
+      "id": "backlash_scar_decal",
+      "name": "贴花 · 贴地反噬裂痕投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 28,
+      "color": "#D93B52",
+      "accent": "#FFD4A0",
+      "glow": 0.56,
+      "keys": [
+        { "at": 0, "scale": 0.36, "alpha": 0.66, "offset": [0, 0, 0], "spin": 0, "ease": "out" },
+        { "at": 0.25, "scale": 1.04, "alpha": 0.64, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 1.22, "alpha": 0, "offset": [0, 0, 0], "spin": 0, "ease": "linear" }
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "radius": 2.85,
+      "depth": 1.3,
+      "rotation": [0, 1, 0],
+      "flow_speed": -0.82,
+      "dissolve_at": 0.4,
+      "noise": 0.86
+    },
+    {
+      "id": "backlash_fracture_dome",
+      "name": "体积 · 3D 反噬失控爆壳",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 20,
+      "color": "#E04860",
+      "accent": "#FFE5C4",
+      "glow": 0.64,
+      "keys": [
+        { "at": 0, "scale": 0.3, "alpha": 0.6, "offset": [0, 0, 0], "spin": 0, "ease": "out" },
+        { "at": 0.35, "scale": 1.02, "alpha": 0.56, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 1.32, "alpha": 0, "offset": [0, 0, 0], "spin": 0, "ease": "linear" }
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "primitive": "hemisphere",
+      "radius": 2.4,
+      "height": 1.8,
+      "thickness": 0.22,
+      "segments": 26,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [0, 1, 0],
+      "flow_speed": 1.5,
+      "dissolve_at": 0.3,
+      "noise": 0.88,
+      "fresnel": 1.4
+    },
+    {
+      "id": "gpu_backlash_embers",
+      "name": "GPU 粒子 · 失控坠落焦烬",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 29,
+      "color": "#FF7A8A",
+      "accent": "#FFB088",
+      "glow": 0.88,
+      "keys": [
+        { "at": 0, "scale": 1, "alpha": 1, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 0.86, "alpha": 0.78, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" }
+      ],
+      "position": [0, 0.35, 0],
+      "follow": "",
+      "rate": 1.8,
+      "lifetime": 20,
+      "velocity": [0, 0.14, 0],
+      "spread": 0.42,
+      "gravity": 0.018,
+      "swirl": -14,
+      "radius": 0.07,
+      "sprite": "",
+      "stretch": 1.2,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 9119,
+        "emitters": 1,
+        "bursts": [
+          { "tick": 0, "count": 42 },
+          { "tick": 5, "count": 20 }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.78,
+      "cone": 0,
+      "drag": 0.072,
+      "end_size": 0.14,
+      "fade": 0.44,
+      "tint_end": 0.88
     }
   ]
 }

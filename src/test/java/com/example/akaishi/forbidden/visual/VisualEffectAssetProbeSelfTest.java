@@ -91,8 +91,8 @@ public final class VisualEffectAssetProbeSelfTest {
         if (totalScheduleWork > 200_000L) {
             throw new AssertionError("Packaged visual_effects schedule work exceeded: " + totalScheduleWork);
         }
-        if (meshLayers < 9 || decalLayers < 9 || gpuEmitterLayers < 9 || meshPrimitives.size() < 5) {
-            throw new AssertionError("Expected packaged MESH/DECAL/GPU-emitter layers >= 9 each and all 5 mesh primitives, got mesh="
+        if (meshLayers < 16 || decalLayers < 16 || gpuEmitterLayers < 16 || meshPrimitives.size() < 5) {
+            throw new AssertionError("Expected packaged MESH/DECAL/GPU-emitter layers >= 16 each and all 5 mesh primitives, got mesh="
                     + meshLayers + ", decal=" + decalLayers + ", gpuEmitters=" + gpuEmitterLayers
                     + ", primitives=" + meshPrimitives);
         }

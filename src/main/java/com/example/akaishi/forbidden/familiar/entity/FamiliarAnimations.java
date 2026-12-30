@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.familiar.entity;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionCue;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
 import com.example.akaishi.forbidden.action.core.ActionRegistry;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
@@ -34,6 +35,11 @@ public final class FamiliarAnimations {
             .cancelWindow(11, 14)
             .interruptFlags(ActionInterruptPolicy.ON_HIGHER_PRIORITY)
             .animationClip(ATTACK)
+            .cue(ActionCue.visualEffect(6, new ResourceLocation(AkaishiMod.MOD_ID, "spell_source_impact"),
+                    ActionCue.Anchor.FORWARD, 1.1f, 0.35f, 0.58f, 0xC4B5FD, 0xFFE9B5, 12, 0.25f))
+            .cue(ActionCue.gpuParticles(6, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FORWARD,
+                    1.1f, 0.35f, 40, 4.4f, 0.35f, 0xC4B5FD, 0xFFE9B5, 16))
+            .cue(ActionCue.cameraImpulse(6, 0.08f, 8f))
             .build();
 
     public static final ActionSpec SPEC_CAST = ActionSpec.builder(
@@ -44,6 +50,11 @@ public final class FamiliarAnimations {
             .cancelWindow(14, 18)
             .interruptFlags(ActionInterruptPolicy.ON_HIGHER_PRIORITY)
             .animationClip(CAST)
+            .cue(ActionCue.visualEffect(10, new ResourceLocation(AkaishiMod.MOD_ID, "word_cast_bloom"),
+                    ActionCue.Anchor.FORWARD, 1.25f, 0.45f, 0.72f, 0xA5F3FC, 0xC4B5FD, 14, 0.30f))
+            .cue(ActionCue.gpuParticles(10, ActionCue.ParticlePreset.VORTEX, ActionCue.Anchor.FORWARD,
+                    1.25f, 0.45f, 56, 3.6f, 0.55f, 0xA5F3FC, 0xC084FC, 20))
+            .cue(ActionCue.cameraImpulse(10, 0.10f, 10f))
             .build();
 
     private static final Map<String, Set<String>> TEMPLATE_CLIPS = new ConcurrentHashMap<>();

@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.sanity.shadow;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionCue;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
 import com.example.akaishi.forbidden.action.core.ActionRegistry;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
@@ -65,6 +66,11 @@ public final class ShadowAnimations {
             .activeWindow(3, 7)
             .interruptFlags(ActionInterruptPolicy.ON_HIGHER_PRIORITY)
             .animationClip(ATTACK)
+            .cue(ActionCue.visualEffect(4, new ResourceLocation(AkaishiMod.MOD_ID, "word_sever_erosion"),
+                    ActionCue.Anchor.FORWARD, 1.35f, 0.55f, 0.78f, 0x6B21A8, 0xDC425C, 14, 0.36f))
+            .cue(ActionCue.gpuParticles(4, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FORWARD,
+                    1.35f, 0.55f, 56, 5.2f, 0.45f, 0x9F6BFF, 0x3B1D5A, 18))
+            .cue(ActionCue.cameraImpulse(4, 0.14f, 10f))
             .build();
 
     public static final ActionSpec SPEC_VANISH = ActionSpec.builder(
@@ -72,6 +78,8 @@ public final class ShadowAnimations {
             .priority(900)
             .interruptFlags(ActionInterruptPolicy.ON_SAME_OR_HIGHER_PRIORITY)
             .animationClip(VANISH)
+            .cue(ActionCue.gpuParticles(2, ActionCue.ParticlePreset.VORTEX, ActionCue.Anchor.ORIGIN,
+                    0f, 0.9f, 72, 3.6f, 0.65f, 0x3B1D5A, 0x9F6BFF, 18))
             .build();
 
     private ShadowAnimations() {

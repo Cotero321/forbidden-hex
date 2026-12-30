@@ -72,43 +72,83 @@ public final class AgaitolosAnimations {
             .cue(ActionCue.hitstop(22, 3, 0.18f))
             .cue(ActionCue.cameraImpulse(22, 0.34f, 22f))
             .build();
-    public static final ActionSpec SPEC_THRUST = royalSpec("q_thrust", 34, 14, 11, 18, 28, 34, 600);
-    public static final ActionSpec SPEC_HOOK = royalSpec("q_hook", 36, 16, 13, 20, 30, 36, 610);
-    public static final ActionSpec SPEC_CHAIN = royalSpec("q_chain", 40, 20, 16, 24, 34, 40, 640);
+    public static final ActionSpec SPEC_THRUST = royalSpecBuilder("q_thrust", 34, 14, 11, 18, 28, 34, 600)
+            .cue(ActionCue.visualEffect(14, new ResourceLocation(AkaishiMod.MOD_ID, "word_sweep_crescent"),
+                    ActionCue.Anchor.FORWARD, 2.8f, 0.35f, 0.92f, 0x9BE8FF, 0xDC425C, 16, 0.42f))
+            .cue(ActionCue.gpuParticles(14, ActionCue.ParticlePreset.FOUNTAIN, ActionCue.Anchor.FORWARD,
+                    2.8f, 0.35f, 128, 8.2f, 0.45f, 0xB8F3FF, 0xDC425C, 24))
+            .cue(ActionCue.cameraImpulse(14, 0.20f, 16f))
+            .build();
+    public static final ActionSpec SPEC_HOOK = royalSpecBuilder("q_hook", 36, 16, 13, 20, 30, 36, 610)
+            .cue(ActionCue.visualEffect(16, new ResourceLocation(AkaishiMod.MOD_ID, "word_bind_snare"),
+                    ActionCue.Anchor.FORWARD, 3.2f, 0.15f, 0.95f, 0x9BE8FF, 0x8F4CFF, 18, 0.45f))
+            .cue(ActionCue.gpuParticles(16, ActionCue.ParticlePreset.VORTEX, ActionCue.Anchor.FORWARD,
+                    3.2f, 0.4f, 120, 5.2f, 1.05f, 0xA5F3FC, 0x8F4CFF, 26))
+            .cue(ActionCue.cameraImpulse(16, 0.22f, 18f))
+            .build();
+    public static final ActionSpec SPEC_CHAIN = royalSpecBuilder("q_chain", 40, 20, 16, 24, 34, 40, 640)
+            .cue(ActionCue.visualEffect(20, new ResourceLocation(AkaishiMod.MOD_ID, "spell_chain_arc_burst"),
+                    ActionCue.Anchor.FORWARD, 2.8f, 0.5f, 1.15f, 0x9BE8FF, 0xDC425C, 20, 0.50f))
+            .cue(ActionCue.gpuParticles(20, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FORWARD,
+                    2.8f, 0.5f, 160, 7.6f, 0.85f, 0xB8F3FF, 0xE04860, 28))
+            .cue(ActionCue.hitstop(20, 2, 0.22f))
+            .cue(ActionCue.cameraImpulse(20, 0.26f, 20f))
+            .build();
     public static final ActionSpec SPEC_ORB = royalSpecBuilder("q_orb", 40, 18, 15, 22, 34, 40, 620)
             .cue(ActionCue.gpuParticles(10, ActionCue.ParticlePreset.VORTEX, ActionCue.Anchor.FORWARD,
                     1.8f, 0.6f, 140, 3.8f, 1.25f, 0x9BE8FF, 0x7C3AED, 32))
             .build();
-    public static final ActionSpec SPEC_SHIFT = royalSpec("q_shift", 32, 16, 12, 18, 28, 32, 650);
+    public static final ActionSpec SPEC_SHIFT = royalSpecBuilder("q_shift", 32, 16, 12, 18, 28, 32, 650)
+            .cue(ActionCue.visualEffect(16, new ResourceLocation(AkaishiMod.MOD_ID, "word_vortex_tempest"),
+                    ActionCue.Anchor.FEET, 0f, 0.05f, 0.85f, 0x9BE8FF, 0x7C3AED, 18, 0.45f))
+            .cue(ActionCue.gpuParticles(16, ActionCue.ParticlePreset.VORTEX, ActionCue.Anchor.ORIGIN,
+                    0f, 0.6f, 144, 6.0f, 1.15f, 0x9BE8FF, 0x8F4CFF, 26))
+            .cue(ActionCue.cameraImpulse(16, 0.16f, 16f))
+            .build();
     public static final ActionSpec SPEC_PHASE2 = ActionSpec.builder(
                     new ResourceLocation(AkaishiMod.MOD_ID, "q_phase2"), ActionChannel.FULL_BODY, 30)
             .priority(950)
             .interruptFlags(ActionInterruptPolicy.NONE)
             .animationClip("q_phase2")
+            .cue(ActionCue.visualEffect(14, new ResourceLocation(AkaishiMod.MOD_ID, "ancient_abyssal_verdict"),
+                    ActionCue.Anchor.FEET, 0f, 0.06f, 1.25f, 0x9B5DE5, 0xDC425C, 26, 0.65f))
+            .cue(ActionCue.gpuParticles(14, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.ORIGIN,
+                    0f, 1.0f, 240, 9.0f, 1.5f, 0xC084FC, 0xDC425C, 34))
+            .cue(ActionCue.hitstop(14, 3, 0.18f))
+            .cue(ActionCue.cameraImpulse(14, 0.36f, 28f))
             .build();
     public static final ActionSpec SPEC_PHASE3 = ActionSpec.builder(
                     new ResourceLocation(AkaishiMod.MOD_ID, "q_phase3"), ActionChannel.FULL_BODY, 32)
             .priority(950)
             .interruptFlags(ActionInterruptPolicy.NONE)
             .animationClip("q_phase3")
+            .cue(ActionCue.visualEffect(16, new ResourceLocation(AkaishiMod.MOD_ID, "ritual_backlash_fracture"),
+                    ActionCue.Anchor.FEET, 0f, 0.06f, 1.35f, 0xE04860, 0xB8F3FF, 30, 0.72f))
+            .cue(ActionCue.gpuParticles(16, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.ORIGIN,
+                    0f, 1.1f, 280, 10.2f, 1.7f, 0xFF7A8A, 0x9BE8FF, 38))
+            .cue(ActionCue.hitstop(16, 4, 0.15f))
+            .cue(ActionCue.cameraImpulse(16, 0.42f, 32f))
             .build();
     public static final ActionSpec SPEC_STAGGER = ActionSpec.builder(
                     new ResourceLocation(AkaishiMod.MOD_ID, "q_stagger"), ActionChannel.FULL_BODY, 24)
             .priority(800)
             .interruptFlags(ActionInterruptPolicy.LOCKED)
             .animationClip("q_stagger")
+            .cue(ActionCue.visualEffect(2, new ResourceLocation(AkaishiMod.MOD_ID, "word_barrier_ripple"),
+                    ActionCue.Anchor.ORIGIN, 0.4f, 1.1f, 1.1f, 0x9BE8FF, 0xFFF4D4, 16, 0.45f))
+            .cue(ActionCue.gpuParticles(2, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.ORIGIN,
+                    0f, 1.1f, 110, 6.4f, 0.9f, 0xB8F3FF, 0xFFE3A6, 24))
+            .cue(ActionCue.hitstop(2, 2, 0.25f))
+            .cue(ActionCue.cameraImpulse(2, 0.24f, 18f))
             .build();
     public static final ActionSpec SPEC_NOTICE = ActionSpec.builder(
                     new ResourceLocation(AkaishiMod.MOD_ID, "q_notice"), ActionChannel.FACE, 14)
             .priority(300)
             .interruptFlags(ActionInterruptPolicy.ON_HIGHER_PRIORITY)
             .animationClip("q_notice")
+            .cue(ActionCue.gpuParticles(4, ActionCue.ParticlePreset.VORTEX, ActionCue.Anchor.ORIGIN,
+                    0.8f, 1.5f, 48, 2.4f, 0.5f, 0x9BE8FF, 0xDC425C, 16))
             .build();
-
-    private static ActionSpec royalSpec(String clip, int duration, int impact,
-                                        int activeStart, int activeEnd, int cancelStart, int cancelEnd, int priority) {
-        return royalSpecBuilder(clip, duration, impact, activeStart, activeEnd, cancelStart, cancelEnd, priority).build();
-    }
 
     private static ActionSpec.Builder royalSpecBuilder(String clip, int duration, int impact,
                                                        int activeStart, int activeEnd, int cancelStart, int cancelEnd, int priority) {

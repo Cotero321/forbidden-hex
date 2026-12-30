@@ -512,6 +512,103 @@
       "end_size": 0.14,
       "fade": 0.42,
       "tint_end": 0.85
+    },
+    {
+      "id": "force_shock_decal",
+      "name": "贴花 · 贴地斥力气压波投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#88C8FF",
+      "accent": "#FFF6E0",
+      "glow": 0.52,
+      "keys": [
+        { "at": 0, "scale": 0.34, "alpha": 0.6, "offset": [0, 0, 0], "spin": 0, "ease": "out" },
+        { "at": 0.28, "scale": 1.04, "alpha": 0.58, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 1.24, "alpha": 0, "offset": [0, 0, 0], "spin": 0, "ease": "linear" }
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "radius": 2.6,
+      "depth": 1.15,
+      "rotation": [0, 1, 0],
+      "flow_speed": 1.2,
+      "dissolve_at": 0.38,
+      "noise": 0.74
+    },
+    {
+      "id": "force_pressure_dome",
+      "name": "体积 · 3D 斥力气膜穹顶",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 15,
+      "color": "#9CD8FF",
+      "accent": "#FFF9EA",
+      "glow": 0.6,
+      "keys": [
+        { "at": 0, "scale": 0.28, "alpha": 0.58, "offset": [0, 0, 0], "spin": 0, "ease": "out" },
+        { "at": 0.36, "scale": 1.04, "alpha": 0.52, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 1.34, "alpha": 0, "offset": [0, 0, 0], "spin": 0, "ease": "linear" }
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "primitive": "hemisphere",
+      "radius": 2.3,
+      "height": 1.55,
+      "thickness": 0.2,
+      "segments": 26,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [0, 1, 0],
+      "flow_speed": 1.8,
+      "dissolve_at": 0.3,
+      "noise": 0.72,
+      "fresnel": 1.45
+    },
+    {
+      "id": "gpu_force_gust_sparks",
+      "name": "GPU 粒子 · 斥力气浪流丝风屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 21,
+      "color": "#B8E6FF",
+      "accent": "#FFF6D8",
+      "glow": 0.84,
+      "keys": [
+        { "at": 0, "scale": 1, "alpha": 0.98, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 0.86, "alpha": 0.76, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" }
+      ],
+      "position": [0, 0.22, 0],
+      "follow": "",
+      "rate": 1.2,
+      "lifetime": 15,
+      "velocity": [0, 0.08, 0],
+      "spread": 0.38,
+      "gravity": 0.005,
+      "swirl": 12,
+      "radius": 0.066,
+      "sprite": "",
+      "stretch": 1.45,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 1721,
+        "emitters": 1,
+        "bursts": [
+          { "tick": 0, "count": 36 }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 0.65,
+      "cone": 0,
+      "drag": 0.085,
+      "end_size": 0.13,
+      "fade": 0.42,
+      "tint_end": 0.86
     }
   ]
 }

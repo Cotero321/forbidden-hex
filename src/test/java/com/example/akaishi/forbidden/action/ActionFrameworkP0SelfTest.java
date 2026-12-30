@@ -377,6 +377,19 @@ public final class ActionFrameworkP0SelfTest {
         assertTrue(!fxCalls.getOrDefault("clear", Set.of())
                         .contains("com/example/akaishi/forbidden/action/client/render/ActionAnchorSnapshot#clear"),
                 "ForgedWeaponWorldFx.clear must no longer own ActionAnchorSnapshot.clear");
+
+        // 5. All entity & weapon ActionSpec hosts must wire ActionCue orchestration in <clinit>
+        for (String animClass : java.util.List.of(
+                "com/example/akaishi/forbidden/boss/agaitolos/AgaitolosAnimations",
+                "com/example/akaishi/forbidden/boss/chimera/ChimeraAnimations",
+                "com/example/akaishi/forbidden/familiar/entity/FamiliarAnimations",
+                "com/example/akaishi/forbidden/sanity/shadow/ShadowAnimations",
+                "com/example/akaishi/forbidden/weapon/ForgedWeaponActions$Template")) {
+            Map<String, Set<String>> calls = collectMethodCalls(classesRoot.resolve(animClass + ".class"));
+            Set<String> clinit = calls.getOrDefault("<clinit>", Set.of());
+            assertTrue(clinit.contains("com/example/akaishi/forbidden/action/core/ActionSpec$Builder#cue"),
+                    animClass + " must wire unified ActionCue orchestration");
+        }
     }
 
     private static Map<String, Set<String>> collectMethodCalls(Path classFile) throws IOException {

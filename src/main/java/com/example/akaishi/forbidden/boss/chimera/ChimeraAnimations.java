@@ -89,6 +89,12 @@ public final class ChimeraAnimations {
             .cancelWindow(22, 26)
             .interruptFlags(ActionInterruptPolicy.LOCKED)
             .animationClip(TAIL)
+            .cue(ActionCue.visualEffect(18, new ResourceLocation(AkaishiMod.MOD_ID, "word_sweep_crescent"),
+                    ActionCue.Anchor.FEET, 1.8f, 0.25f, 1.15f, 0xFFB86C, 0xFFF4D4, 18, 0.48f))
+            .cue(ActionCue.gpuParticles(18, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FEET,
+                    1.8f, 0.35f, 140, 7.2f, 1.2f, 0xFFE3A6, 0xD94E1F, 26))
+            .cue(ActionCue.hitstop(18, 2, 0.22f))
+            .cue(ActionCue.cameraImpulse(18, 0.26f, 20f))
             .build();
 
     public static final ActionSpec SPEC_TAKEOFF = ActionSpec.builder(
@@ -98,6 +104,11 @@ public final class ChimeraAnimations {
             .activeWindow(12, 18)
             .interruptFlags(ActionInterruptPolicy.LOCKED)
             .animationClip(TAKEOFF)
+            .cue(ActionCue.visualEffect(14, new ResourceLocation(AkaishiMod.MOD_ID, "word_force_shockwave"),
+                    ActionCue.Anchor.FEET, 0f, 0.06f, 1.1f, 0xFFE3A6, 0xFF8A42, 18, 0.46f))
+            .cue(ActionCue.gpuParticles(14, ActionCue.ParticlePreset.FOUNTAIN, ActionCue.Anchor.FEET,
+                    0f, 0.2f, 144, 6.8f, 1.35f, 0xFFF4D4, 0xFF8A42, 26))
+            .cue(ActionCue.cameraImpulse(14, 0.22f, 20f))
             .build();
 
     public static final ActionSpec SPEC_LANDING = ActionSpec.builder(

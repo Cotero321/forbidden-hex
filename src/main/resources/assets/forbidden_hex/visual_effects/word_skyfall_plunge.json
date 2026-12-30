@@ -559,6 +559,104 @@
       "end_size": 0.15,
       "fade": 0.42,
       "tint_end": 0.85
+    },
+    {
+      "id": "skyfall_splash_decal",
+      "name": "贴花 · 贴地坠华溅印投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 21,
+      "color": "#6CA8FF",
+      "accent": "#FFF4D8",
+      "glow": 0.54,
+      "keys": [
+        { "at": 0, "scale": 0.38, "alpha": 0.64, "offset": [0, 0, 0], "spin": 0, "ease": "out" },
+        { "at": 0.28, "scale": 1.04, "alpha": 0.62, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 1.18, "alpha": 0, "offset": [0, 0, 0], "spin": 0, "ease": "linear" }
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "radius": 2.5,
+      "depth": 1.2,
+      "rotation": [0, 1, 0],
+      "flow_speed": 0.9,
+      "dissolve_at": 0.42,
+      "noise": 0.76
+    },
+    {
+      "id": "skyfall_crown_cone",
+      "name": "体积 · 3D 坠落水华冠锥",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 17,
+      "color": "#88C4FF",
+      "accent": "#FFF8E2",
+      "glow": 0.62,
+      "keys": [
+        { "at": 0, "scale": 0.32, "alpha": 0.58, "offset": [0, 0, 0], "spin": 0, "ease": "out" },
+        { "at": 0.36, "scale": 1.02, "alpha": 0.54, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 1.26, "alpha": 0, "offset": [0, 0, 0], "spin": 0, "ease": "linear" }
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "primitive": "cone",
+      "radius": 1.9,
+      "height": 2.4,
+      "thickness": 0.2,
+      "segments": 26,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [0, 1, 0],
+      "flow_speed": 1.65,
+      "dissolve_at": 0.34,
+      "noise": 0.78,
+      "fresnel": 1.35
+    },
+    {
+      "id": "gpu_skyfall_droplets",
+      "name": "GPU 粒子 · 贯落抛射水华晶屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 21,
+      "color": "#9CD0FF",
+      "accent": "#FFF4D0",
+      "glow": 0.86,
+      "keys": [
+        { "at": 0, "scale": 1, "alpha": 1, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" },
+        { "at": 1, "scale": 0.88, "alpha": 0.78, "offset": [0, 0, 0], "spin": 0, "ease": "smooth" }
+      ],
+      "position": [0, 0.18, 0],
+      "follow": "",
+      "rate": 1.4,
+      "lifetime": 16,
+      "velocity": [0, 0.22, 0],
+      "spread": 0.34,
+      "gravity": 0.022,
+      "swirl": 8,
+      "radius": 0.068,
+      "sprite": "",
+      "stretch": 1.35,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 3929,
+        "emitters": 1,
+        "bursts": [
+          { "tick": 0, "count": 36 },
+          { "tick": 3, "count": 16 }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 0.55,
+      "cone": 0,
+      "drag": 0.065,
+      "end_size": 0.14,
+      "fade": 0.42,
+      "tint_end": 0.86
     }
   ]
 }
