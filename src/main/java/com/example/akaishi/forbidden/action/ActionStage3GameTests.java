@@ -301,6 +301,12 @@ public final class ActionStage3GameTests {
         h.assertTrue(ActionTimelineProfile.classifyPhase(sweep, 36f) == ActionTimelineProfile.Phase.CANCEL, "t=36 must be CANCEL");
         h.assertTrue(Math.abs(ActionTimelineProfile.sampleAge(10f, 150, 2, 40) - 18f) < 1.0E-5f,
                 "sampleAge((10 + 2) * 1.5) must equal 18");
+        h.assertTrue(slam.cueCount() >= 3 && sweep.cueCount() >= 2
+                        && AgaitolosAnimations.SPEC_CHOP.cueCount() >= 3
+                        && ChimeraAnimations.SPEC_DIVE.cueCount() >= 3,
+                "Built-in combat specs must carry unified ActionCue orchestration");
+        h.assertTrue(!ActionTimelineProfile.cuesBetween(slam, 8f, 9f).isEmpty(),
+                "Warhammer slam impact tick 9 must emit orchestrated cues");
         h.succeed();
     }
 }

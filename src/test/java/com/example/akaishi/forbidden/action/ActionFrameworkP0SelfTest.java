@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.action;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.action.client.cue.ActionCueFeedback;
 import com.example.akaishi.forbidden.action.client.pose.ActionPoseEvents;
 import com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline;
 import com.example.akaishi.forbidden.action.client.pose.PoseLayer;
@@ -8,8 +9,10 @@ import com.example.akaishi.forbidden.action.client.render.ActionAnchorSnapshot;
 import com.example.akaishi.forbidden.action.client.render.ForgedWeaponWorldFx;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
 import com.example.akaishi.forbidden.action.core.ActionController;
+import com.example.akaishi.forbidden.action.core.ActionCue;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
+import com.example.akaishi.forbidden.action.core.ActionTimelineProfile;
 import com.example.akaishi.forbidden.action.net.ActionNetwork;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -59,8 +62,9 @@ public final class ActionFrameworkP0SelfTest {
         testMovementInterruptLogic();
         testItemSwapIdentityAndHotbarSlotLogic();
         testClientResetAndAnchorDecoupling();
+        testUnifiedActionCueOrchestration();
         verifyBytecodeContracts(classesRoot);
-        System.out.println("ActionFrameworkP0SelfTest: live player sync resolution, ON_MOVE re-latch, ON_ITEM_SWAP identity/slot detection, client dimension reset & probe cleanup, and ASM bytecode checks passed");
+        System.out.println("ActionFrameworkP0SelfTest: live player sync resolution, ON_MOVE re-latch, ON_ITEM_SWAP identity/slot detection, unified ActionCue orchestration, client dimension reset & probe cleanup, and ASM bytecode checks passed");
     }
 
     private record FakePlayerRef(int entityId, String dim, boolean removed) {
@@ -243,6 +247,70 @@ public final class ActionFrameworkP0SelfTest {
         assertTrue(resets.get() == 1, "Unregistered probe layer must not remain polluted in ActionPosePipeline");
     }
 
+    private static void testUnifiedActionCueOrchestration() {
+        ResourceLocation vfxId = new ResourceLocation(AkaishiMod.MOD_ID, "word_force_shockwave");
+        ResourceLocation sfxId = new ResourceLocation(AkaishiMod.MOD_ID, "agaitolos.sfx.shift_arrive");
+        // Out-of-order cue registration must be canonically sorted by tick in ActionSpec
+        ActionSpec spec = ActionSpec.builder(
+                        new ResourceLocation(AkaishiMod.MOD_ID, "test_cue_orchestration"), ActionChannel.FULL_BODY, 24)
+                .impacts(12)
+                .cue(ActionCue.cameraImpulse(12, 0.30f, 16f))
+                .cue(ActionCue.visualEffect(0, vfxId, ActionCue.Anchor.FEET, 1.5f, 0f, 1f, 0x9BE8FF, 0xFFFFFF, 16, 0.5f))
+                .cue(ActionCue.hitstop(12, 3, 0.2f))
+                .cue(ActionCue.gpuParticles(6, ActionCue.ParticlePreset.VORTEX, ActionCue.Anchor.FORWARD,
+                        2f, 0.3f, 96, 4.5f, 0.9f, 0xFFE3B8, 0xE06F3A, 20))
+                .cue(ActionCue.sound(12, sfxId, 0.9f, 1.1f))
+                .build();
+        assertTrue(spec.cueCount() == 5, "Expected 5 cues, got " + spec.cueCount());
+        assertTrue(spec.cue(0).tick() == 0 && spec.cue(1).tick() == 6 && spec.cue(2).tick() == 12,
+                "Cues must be sorted by tick");
+
+        // Reject cue tick exceeding action duration
+        boolean rejected = false;
+        try {
+            ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, "test_cue_overflow"), ActionChannel.MAIN_HAND, 10)
+                    .cue(ActionCue.hitstop(11, 2, 0.2f))
+                    .build();
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        assertTrue(rejected, "Cue tick > duration must be rejected");
+
+        // Half-open cuesBetween traversal guarantees each cue fires once across stepped playback
+        int firedTotal = 0;
+        float prev = -1f;
+        for (float t = 0f; t <= 24f; t += 2.5f) {
+            var due = ActionTimelineProfile.cuesBetween(spec, prev, t);
+            firedTotal += due.size();
+            prev = t;
+        }
+        assertTrue(firedTotal == 5, "Each cue must fire exactly once across timeline, got " + firedTotal);
+        assertTrue(ActionTimelineProfile.cuesBetween(spec, 12f, 12f).isEmpty(), "Zero-width step must not re-fire");
+        assertTrue(ActionTimelineProfile.formatDiagnostics(spec, 12f, 100, 0).contains("cues=5"),
+                "Diagnostics line must report cue count");
+
+        // Pure-Java ImpulseChannel & HitstopChannel bounds + cooldown + expiry
+        var impulse = new ActionCueFeedback.ImpulseChannel();
+        assertTrue(impulse.trigger(100L, 5.0f, 6), "Impulse should trigger and clamp to MAX_IMPULSE_DEGREES");
+        assertTrue(!impulse.trigger(101L, 0.2f, 6), "Weaker impulse during cooldown must be suppressed");
+        for (double t = 99d; t <= 110d; t += 0.25d) {
+            float val = impulse.sample(t);
+            assertTrue(Float.isFinite(val) && Math.abs(val) <= ActionCueFeedback.MAX_IMPULSE_DEGREES + 1e-5f,
+                    "Impulse sample out of bounds: " + val);
+            if (t < 100d || t >= 106d) assertTrue(val == 0f, "Impulse leaked outside window at t=" + t);
+        }
+        assertTrue(ActionCueFeedback.distanceAttenuatedStrength(0.4f, 0d, 12d) > 0.39f
+                        && ActionCueFeedback.distanceAttenuatedStrength(0.4f, 144d, 12d) == 0f,
+                "Distance attenuation contract mismatch");
+
+        var hitstop = new ActionCueFeedback.HitstopChannel();
+        assertTrue(hitstop.trigger(200L, 3, 0.15f), "Hitstop should trigger");
+        assertTrue(hitstop.active(200.5d) && hitstop.timeScale(200.0d) < 0.2f && hitstop.timeScale(203.0d) == 1f,
+                "Hitstop timeScale envelope mismatch");
+        hitstop.clear();
+        assertTrue(!hitstop.active(200.5d) && hitstop.timeScale(200.5d) == 1f, "Hitstop clear must restore 1.0");
+    }
+
     private static void verifyBytecodeContracts(Path classesRoot) throws IOException {
         // 1. ActionNetwork synthetic lambdas must NOT capture ServerPlayer parameter
         Path actionNetworkClass = classesRoot.resolve("com/example/akaishi/forbidden/action/net/ActionNetwork.class");
@@ -292,6 +360,16 @@ public final class ActionFrameworkP0SelfTest {
                 "resetClientActionState must call ActionAnchorSnapshot.clear");
         assertTrue(resetCalls.contains("com/example/akaishi/forbidden/action/client/render/ForgedWeaponWorldFx#clear"),
                 "resetClientActionState must call ForgedWeaponWorldFx.clear");
+        assertTrue(resetCalls.contains("com/example/akaishi/forbidden/action/client/cue/ActionCueDispatcher#clear"),
+                "resetClientActionState must call ActionCueDispatcher.clear");
+        assertTrue(resetCalls.contains("com/example/akaishi/forbidden/action/client/cue/ActionCueFeedback#clear"),
+                "resetClientActionState must call ActionCueFeedback.clear");
+        assertTrue(poseEventCalls.getOrDefault("onClientTick", Set.of())
+                        .contains("com/example/akaishi/forbidden/action/client/cue/ActionCueDispatcher#tick"),
+                "ActionPoseEvents.onClientTick must advance ActionCueDispatcher.tick");
+        assertTrue(poseEventCalls.getOrDefault("onComputeCameraAngles", Set.of())
+                        .contains("com/example/akaishi/forbidden/action/client/cue/ActionCueFeedback#applyCamera"),
+                "ActionPoseEvents.onComputeCameraAngles must apply ActionCueFeedback.applyCamera");
 
         // 4. ForgedWeaponWorldFx.clear must NOT call ActionAnchorSnapshot.clear
         Map<String, Set<String>> fxCalls = collectMethodCalls(

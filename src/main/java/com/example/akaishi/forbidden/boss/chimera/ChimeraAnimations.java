@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.boss.chimera;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionCue;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
 import com.example.akaishi.forbidden.action.core.ActionRegistry;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
@@ -106,6 +107,9 @@ public final class ChimeraAnimations {
             .activeWindow(16, 22)
             .interruptFlags(ActionInterruptPolicy.LOCKED)
             .animationClip(LANDING)
+            .cue(ActionCue.gpuParticles(18, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FEET,
+                    0f, 0.2f, 160, 7.6f, 1.4f, 0xFFB86C, 0xD94E1F, 28))
+            .cue(ActionCue.cameraImpulse(18, 0.30f, 24f))
             .build();
 
     public static final ActionSpec SPEC_DIVE = ActionSpec.builder(
@@ -115,6 +119,12 @@ public final class ChimeraAnimations {
             .activeWindow(18, 28)
             .interruptFlags(ActionInterruptPolicy.LOCKED)
             .animationClip(DIVE)
+            .cue(ActionCue.visualEffect(24, new ResourceLocation(AkaishiMod.MOD_ID, "ancient_meteor_cataclysm"),
+                    ActionCue.Anchor.FEET, 1.5f, 0.06f, 1.05f, 0xFF8A42, 0xFFF4D4, 22, 0.62f))
+            .cue(ActionCue.gpuParticles(24, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FEET,
+                    1.5f, 0.25f, 220, 9.2f, 1.5f, 0xFFE3A6, 0xFF5A20, 32))
+            .cue(ActionCue.hitstop(24, 3, 0.16f))
+            .cue(ActionCue.cameraImpulse(24, 0.38f, 26f))
             .build();
 
     private ChimeraAnimations() {

@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.action.client.preview;
 
+import com.example.akaishi.forbidden.action.client.cue.ActionCueDispatcher;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionCue;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
 import com.example.akaishi.forbidden.action.core.ActionTimelineProfile;
 import com.example.akaishi.forbidden.action.core.ActionWindow;
@@ -46,6 +48,9 @@ public final class ActionPreviewScene implements FxPreviewScene {
     private static final int COLOR_CANCEL = 0x7CF0BD;
     private static final int COLOR_RECOVERY = 0x9B7CEB;
     private static final int COLOR_BASE_RING = 0x3D526B;
+    private static final int COLOR_CUE_VFX = 0x38BDF8;
+    private static final int COLOR_CUE_PARTICLE = 0xF59E0B;
+    private static final int COLOR_CUE_FEEDBACK = 0xF43F5E;
 
     private static final FxCurve SWING_ARC_EASE = FxCurve.of(
             new FxCurve.Key(0f, 0f, FxCurve.Ease.IN),
@@ -64,7 +69,9 @@ public final class ActionPreviewScene implements FxPreviewScene {
     private int offsetTicks = 0;
     private int scalePercent = ActionTimelineProfile.DEFAULT_SCALE_PERCENT;
     private int guides = 1;
+    private int cuesEnabled = 1;
     private float lastSampledAge = 0f;
+    private float lastCueTickAge = -1f;
     private final ArrayDeque<int[]> undoStack = new ArrayDeque<>();
 
     public ActionPreviewScene(ActionSpec spec, Vec3 origin, Vec3 lookDirection) {
@@ -101,12 +108,26 @@ public final class ActionPreviewScene implements FxPreviewScene {
 
     @Override
     public void tick(ClientLevel level, int age) {
-        // 严格只读时间轴预览：所有采样均由 draw(frame, buffer, age) 纯函数驱动
+        if (level == null || cuesEnabled == 0 || spec.cueCount() == 0) {
+            return;
+        }
+        float sampled = ActionTimelineProfile.sampleAge(age, ratePercent, offsetTicks, spec.durationTicks());
+        if (sampled < lastCueTickAge) {
+            lastCueTickAge = -1f;
+        }
+        if (sampled > lastCueTickAge) {
+            float scale = scalePercent * 0.01f;
+            for (ActionCue cue : ActionTimelineProfile.cuesBetween(spec, lastCueTickAge, sampled)) {
+                ActionCueDispatcher.firePreviewCue(level, cue, origin, forward, scale);
+            }
+            lastCueTickAge = sampled;
+        }
     }
 
     @Override
     public void clear() {
         undoStack.clear();
+        lastCueTickAge = -1f;
     }
 
     @Override
@@ -126,7 +147,8 @@ public final class ActionPreviewScene implements FxPreviewScene {
                                 ActionTimelineProfile.MIN_OFFSET_TICKS, ActionTimelineProfile.MAX_OFFSET_TICKS, 1),
                         new Parameter("scale", scalePercent,
                                 ActionTimelineProfile.MIN_SCALE_PERCENT, ActionTimelineProfile.MAX_SCALE_PERCENT, 10),
-                        new Parameter("guides", guides, 0, 1, 1));
+                        new Parameter("guides", guides, 0, 1, 1),
+                        new Parameter("cues", cuesEnabled, 0, 1, 1));
             }
 
             @Override
@@ -154,8 +176,9 @@ public final class ActionPreviewScene implements FxPreviewScene {
                         ? Mth.clamp(value, ActionTimelineProfile.MIN_SCALE_PERCENT, ActionTimelineProfile.MAX_SCALE_PERCENT)
                         : scalePercent;
                 int nextGuides = "guides".equals(id) ? Mth.clamp(value, 0, 1) : guides;
+                int nextCues = "cues".equals(id) ? Mth.clamp(value, 0, 1) : cuesEnabled;
                 if (nextRate == ratePercent && nextOffset == offsetTicks
-                        && nextScale == scalePercent && nextGuides == guides) {
+                        && nextScale == scalePercent && nextGuides == guides && nextCues == cuesEnabled) {
                     return false;
                 }
                 pushUndo();
@@ -163,6 +186,8 @@ public final class ActionPreviewScene implements FxPreviewScene {
                 offsetTicks = nextOffset;
                 scalePercent = nextScale;
                 guides = nextGuides;
+                cuesEnabled = nextCues;
+                lastCueTickAge = -1f;
                 return true;
             }
 
@@ -176,6 +201,8 @@ public final class ActionPreviewScene implements FxPreviewScene {
                 offsetTicks = prev[1];
                 scalePercent = prev[2];
                 guides = prev[3];
+                cuesEnabled = prev.length > 4 ? prev[4] : 1;
+                lastCueTickAge = -1f;
                 return true;
             }
 
@@ -184,7 +211,7 @@ public final class ActionPreviewScene implements FxPreviewScene {
                 if (ratePercent == ActionTimelineProfile.DEFAULT_RATE_PERCENT
                         && offsetTicks == 0
                         && scalePercent == ActionTimelineProfile.DEFAULT_SCALE_PERCENT
-                        && guides == 1) {
+                        && guides == 1 && cuesEnabled == 1) {
                     return false;
                 }
                 pushUndo();
@@ -192,6 +219,8 @@ public final class ActionPreviewScene implements FxPreviewScene {
                 offsetTicks = 0;
                 scalePercent = ActionTimelineProfile.DEFAULT_SCALE_PERCENT;
                 guides = 1;
+                cuesEnabled = 1;
+                lastCueTickAge = -1f;
                 return true;
             }
         };
@@ -201,7 +230,7 @@ public final class ActionPreviewScene implements FxPreviewScene {
         if (undoStack.size() >= 32) {
             undoStack.removeLast();
         }
-        undoStack.push(new int[]{ratePercent, offsetTicks, scalePercent, guides});
+        undoStack.push(new int[]{ratePercent, offsetTicks, scalePercent, guides, cuesEnabled});
     }
 
     @Override
@@ -270,6 +299,20 @@ public final class ActionPreviewScene implements FxPreviewScene {
                 float glow = dist < 2.25f ? 1f : 0.65f;
                 EnergyGeometry.ringBand(vc, m, 0.96f, 1.32f, segs, angleDeg - 2.5f, 5f,
                         glow, glow, red(COLOR_IMPACT), green(COLOR_IMPACT), blue(COLOR_IMPACT));
+            }
+            // 四合一 Cue 编排轨刻度标记（外环：青=VFX / 金=GPU粒子 / 绯=镜头与顿帧）
+            for (int i = 0; i < spec.cueCount(); i++) {
+                ActionCue cue = spec.cue(i);
+                float tick = cue.tick();
+                float angleDeg = -90f + 360f * (tick / spec.durationTicks());
+                int c = switch (cue.kind()) {
+                    case VISUAL_EFFECT -> COLOR_CUE_VFX;
+                    case GPU_PARTICLE -> COLOR_CUE_PARTICLE;
+                    case SOUND, CAMERA_IMPULSE, HITSTOP -> COLOR_CUE_FEEDBACK;
+                };
+                float glow = Math.abs(sampled - tick) < 1.8f ? 1f : 0.7f;
+                EnergyGeometry.ringBand(vc, m, 1.28f, 1.42f, segs, angleDeg - 1.8f, 3.6f,
+                        glow, glow, red(c), green(c), blue(c));
             }
             if (impactPulse > 0.01f) {
                 float r = 0.25f + (1f - impactPulse) * 1.45f;

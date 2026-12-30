@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.weapon;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionCue;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
 import com.example.akaishi.forbidden.action.core.ActionRegistry;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
@@ -54,13 +55,28 @@ public final class ForgedWeaponActions {
     /** 同一动作包只能指向一组姿态和反馈。命中标记只供采样，伤害由服务端主命中入口结算。 */
     public enum Template {
         SLASH(mainHand("forged_sword_slash", 10)
-                .priority(400).impacts(5).activeWindow(4, 7).cancelWindow(7, 10).build(),
+                .priority(400).impacts(5).activeWindow(4, 7).cancelWindow(7, 10)
+                .cue(ActionCue.gpuParticles(5, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.WEAPON_TIP,
+                        1.7f, 0.05f, 36, 4.2f, 0.25f, 0xE6F2FF, 0x86C5FF, 14))
+                .cue(ActionCue.cameraImpulse(5, 0.12f, 6f))
+                .build(),
                 Pose.SLASH, HitFeedback.NONE),
         THRUST(mainHand("forged_spear_thrust", 11)
-                .priority(400).impacts(5).activeWindow(4, 8).cancelWindow(8, 11).build(),
+                .priority(400).impacts(5).activeWindow(4, 8).cancelWindow(8, 11)
+                .cue(ActionCue.gpuParticles(5, ActionCue.ParticlePreset.FOUNTAIN, ActionCue.Anchor.WEAPON_TIP,
+                        2.3f, 0.05f, 44, 6.2f, 0.18f, 0xFFF3D1, 0xE0A85C, 15))
+                .cue(ActionCue.cameraImpulse(5, 0.15f, 7f))
+                .build(),
                 Pose.THRUST, HitFeedback.NONE),
         SLAM(mainHand("forged_warhammer_slam", 15)
-                .priority(420).impacts(9).activeWindow(7, 11).cancelWindow(12, 15).build(),
+                .priority(420).impacts(9).activeWindow(7, 11).cancelWindow(12, 15)
+                .cue(ActionCue.visualEffect(9, new ResourceLocation(AkaishiMod.MOD_ID, "word_force_shockwave"),
+                        ActionCue.Anchor.FEET, 1.9f, 0.04f, 0.72f, 0xFFE3B8, 0xE06F3A, 14, 0.42f))
+                .cue(ActionCue.gpuParticles(9, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FEET,
+                        1.9f, 0.12f, 96, 6.8f, 0.45f, 0xFFE3B8, 0xE06F3A, 22))
+                .cue(ActionCue.hitstop(9, 2, 0.2f))
+                .cue(ActionCue.cameraImpulse(9, 0.28f, 12f))
+                .build(),
                 Pose.SLAM, HitFeedback.HEAVY_SHOCKWAVE);
 
         private final ActionSpec spec;

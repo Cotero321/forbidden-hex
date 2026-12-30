@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.boss.agaitolos;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionCue;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
 import com.example.akaishi.forbidden.action.core.ActionRegistry;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
@@ -58,12 +59,26 @@ public final class AgaitolosAnimations {
 
     private static final Map<String, Integer> GAZE_CLIPS = Map.of("q_notice", 14);
 
-    public static final ActionSpec SPEC_SWEEP = royalSpec("q_sweep", 40, 18, 15, 22, 34, 40, 600);
-    public static final ActionSpec SPEC_CHOP = royalSpec("q_chop", 50, 22, 18, 26, 42, 50, 620);
+    public static final ActionSpec SPEC_SWEEP = royalSpecBuilder("q_sweep", 40, 18, 15, 22, 34, 40, 600)
+            .cue(ActionCue.gpuParticles(18, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FORWARD,
+                    2.6f, 0.2f, 128, 7.2f, 0.85f, 0x9BE8FF, 0x8F4CFF, 26))
+            .cue(ActionCue.cameraImpulse(18, 0.22f, 18f))
+            .build();
+    public static final ActionSpec SPEC_CHOP = royalSpecBuilder("q_chop", 50, 22, 18, 26, 42, 50, 620)
+            .cue(ActionCue.visualEffect(22, new ResourceLocation(AkaishiMod.MOD_ID, "word_force_shockwave"),
+                    ActionCue.Anchor.FEET, 3.0f, 0.05f, 1.15f, 0x9BE8FF, 0xDC425C, 20, 0.55f))
+            .cue(ActionCue.gpuParticles(22, ActionCue.ParticlePreset.BURST, ActionCue.Anchor.FEET,
+                    3.0f, 0.2f, 192, 8.5f, 0.9f, 0xB8F3FF, 0xDC425C, 30))
+            .cue(ActionCue.hitstop(22, 3, 0.18f))
+            .cue(ActionCue.cameraImpulse(22, 0.34f, 22f))
+            .build();
     public static final ActionSpec SPEC_THRUST = royalSpec("q_thrust", 34, 14, 11, 18, 28, 34, 600);
     public static final ActionSpec SPEC_HOOK = royalSpec("q_hook", 36, 16, 13, 20, 30, 36, 610);
     public static final ActionSpec SPEC_CHAIN = royalSpec("q_chain", 40, 20, 16, 24, 34, 40, 640);
-    public static final ActionSpec SPEC_ORB = royalSpec("q_orb", 40, 18, 15, 22, 34, 40, 620);
+    public static final ActionSpec SPEC_ORB = royalSpecBuilder("q_orb", 40, 18, 15, 22, 34, 40, 620)
+            .cue(ActionCue.gpuParticles(10, ActionCue.ParticlePreset.VORTEX, ActionCue.Anchor.FORWARD,
+                    1.8f, 0.6f, 140, 3.8f, 1.25f, 0x9BE8FF, 0x7C3AED, 32))
+            .build();
     public static final ActionSpec SPEC_SHIFT = royalSpec("q_shift", 32, 16, 12, 18, 28, 32, 650);
     public static final ActionSpec SPEC_PHASE2 = ActionSpec.builder(
                     new ResourceLocation(AkaishiMod.MOD_ID, "q_phase2"), ActionChannel.FULL_BODY, 30)
@@ -92,14 +107,18 @@ public final class AgaitolosAnimations {
 
     private static ActionSpec royalSpec(String clip, int duration, int impact,
                                         int activeStart, int activeEnd, int cancelStart, int cancelEnd, int priority) {
+        return royalSpecBuilder(clip, duration, impact, activeStart, activeEnd, cancelStart, cancelEnd, priority).build();
+    }
+
+    private static ActionSpec.Builder royalSpecBuilder(String clip, int duration, int impact,
+                                                       int activeStart, int activeEnd, int cancelStart, int cancelEnd, int priority) {
         return ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, clip), ActionChannel.FULL_BODY, duration)
                 .priority(priority)
                 .impacts(impact)
                 .activeWindow(activeStart, activeEnd)
                 .cancelWindow(cancelStart, cancelEnd)
                 .interruptFlags(ActionInterruptPolicy.LOCKED)
-                .animationClip(clip)
-                .build();
+                .animationClip(clip);
     }
 
     private AgaitolosAnimations() { }

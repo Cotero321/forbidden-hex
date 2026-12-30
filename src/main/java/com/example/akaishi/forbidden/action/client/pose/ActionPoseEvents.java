@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.action.client.pose;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.action.client.cue.ActionCueDispatcher;
+import com.example.akaishi.forbidden.action.client.cue.ActionCueFeedback;
 import com.example.akaishi.forbidden.action.client.render.ActionAnchorSnapshot;
 import com.example.akaishi.forbidden.action.client.render.ForgedWeaponWorldFx;
 import com.example.akaishi.forbidden.action.net.ActionNetwork;
@@ -10,6 +12,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.level.LevelEvent;
@@ -59,6 +62,11 @@ public final class ActionPoseEvents {
     }
 
     @SubscribeEvent
+    public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        ActionCueFeedback.applyCamera(event);
+    }
+
+    @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
@@ -74,6 +82,7 @@ public final class ActionPoseEvents {
         if (mc.level != null) {
             ActionNetwork.pruneExpiredMirrors(mc.level.getGameTime());
             ForgedWeaponWorldFx.tick(mc.level);
+            ActionCueDispatcher.tick(mc.level);
         }
     }
 
@@ -82,10 +91,12 @@ public final class ActionPoseEvents {
         resetClientActionState();
     }
 
-    /** 切世界/切维度与登出时统一重置全部姿态层、网络镜像、动作锚点快照与锻造武器世界特效缓存。 */
+    /** 切世界/切维度与登出时统一重置全部姿态层、网络镜像、动作锚点快照、统一 Cue 编排与锻造武器世界特效缓存。 */
     public static void resetClientActionState() {
         ActionPosePipeline.resetAll();
         ActionAnchorSnapshot.clear();
         ForgedWeaponWorldFx.clear();
+        ActionCueDispatcher.clear();
+        ActionCueFeedback.clear();
     }
 }

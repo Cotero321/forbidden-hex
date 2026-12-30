@@ -3,6 +3,8 @@ package com.example.akaishi.forbidden.action.core;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -100,11 +102,40 @@ public final class ActionTimelineProfile {
         return peak;
     }
 
+    /**
+     * 查询采样区间内应触发的有序 {@link ActionCue} 列表：
+     * 当 {@code previousAge < 0} 时取闭区间 {@code [0, currentAge]}，否则取半开区间 {@code (previousAge, currentAge]}，
+     * 保证每条提示轨在单次动作生命周期内严格触发一次。
+     */
+    public static List<ActionCue> cuesBetween(ActionSpec spec, float previousAge, float currentAge) {
+        Objects.requireNonNull(spec, "spec");
+        if (spec.cueCount() == 0 || !Float.isFinite(currentAge) || currentAge < 0f) {
+            return List.of();
+        }
+        float prev = Float.isFinite(previousAge) ? previousAge : -1f;
+        if (currentAge <= prev) {
+            return List.of();
+        }
+        List<ActionCue> matched = null;
+        for (int i = 0; i < spec.cueCount(); i++) {
+            ActionCue cue = spec.cue(i);
+            float t = cue.tick();
+            if (t > currentAge) {
+                break;
+            }
+            if ((prev < 0f && t >= 0f) || t > prev) {
+                if (matched == null) matched = new ArrayList<>(4);
+                matched.add(cue);
+            }
+        }
+        return matched == null ? List.of() : matched;
+    }
+
     /** 格式化紧凑单行诊断字符串，供 {@code FxStudioScreen} 与 {@code /fh_vfx_preview timeline} 展示。 */
     public static String formatDiagnostics(ActionSpec spec, float sampledAge, int ratePercent, int offsetTicks) {
         Phase phase = classifyPhase(spec, sampledAge);
         String clip = spec.animationClip() == null || spec.animationClip().isBlank() ? "-" : spec.animationClip();
-        return String.format(Locale.ROOT,
+        String base = String.format(Locale.ROOT,
                 "%s [%s] %.1f/%dt %s x%.2f %+dt clip=%s",
                 spec.id().getPath(),
                 spec.channel().name(),
@@ -114,5 +145,6 @@ public final class ActionTimelineProfile {
                 ratePercent * 0.01f,
                 offsetTicks,
                 clip);
+        return spec.cueCount() > 0 ? base + " cues=" + spec.cueCount() : base;
     }
 }
