@@ -102,6 +102,11 @@ public final class ActionTimelineProfile {
         return peak;
     }
 
+    /** 返回当前生效的动作提示轨（优先数据包热重载覆盖，未覆盖时直返内置 {@link ActionSpec#cues()}）。 */
+    public static List<ActionCue> effectiveCues(ActionSpec spec) {
+        return ActionCueOverrides.effectiveCues(spec);
+    }
+
     /**
      * 查询采样区间内应触发的有序 {@link ActionCue} 列表：
      * 当 {@code previousAge < 0} 时取闭区间 {@code [0, currentAge]}，否则取半开区间 {@code (previousAge, currentAge]}，
@@ -109,7 +114,8 @@ public final class ActionTimelineProfile {
      */
     public static List<ActionCue> cuesBetween(ActionSpec spec, float previousAge, float currentAge) {
         Objects.requireNonNull(spec, "spec");
-        if (spec.cueCount() == 0 || !Float.isFinite(currentAge) || currentAge < 0f) {
+        List<ActionCue> cues = effectiveCues(spec);
+        if (cues.isEmpty() || !Float.isFinite(currentAge) || currentAge < 0f) {
             return List.of();
         }
         float prev = Float.isFinite(previousAge) ? previousAge : -1f;
@@ -117,8 +123,8 @@ public final class ActionTimelineProfile {
             return List.of();
         }
         List<ActionCue> matched = null;
-        for (int i = 0; i < spec.cueCount(); i++) {
-            ActionCue cue = spec.cue(i);
+        for (int i = 0; i < cues.size(); i++) {
+            ActionCue cue = cues.get(i);
             float t = cue.tick();
             if (t > currentAge) {
                 break;
@@ -145,6 +151,11 @@ public final class ActionTimelineProfile {
                 ratePercent * 0.01f,
                 offsetTicks,
                 clip);
-        return spec.cueCount() > 0 ? base + " cues=" + spec.cueCount() : base;
+        int cueCount = effectiveCues(spec).size();
+        boolean overridden = ActionCueOverrides.isOverridden(spec.id());
+        if (cueCount > 0 || overridden) {
+            return base + " cues=" + cueCount + (overridden ? "[OVR]" : "");
+        }
+        return base;
     }
 }

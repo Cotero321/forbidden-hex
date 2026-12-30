@@ -88,6 +88,8 @@ public final class DedicatedServerSafetySelfTest {
             "com/example/akaishi/forbidden/ritual/RitualContent",
             "com/example/akaishi/forbidden/block/entity/AkaishiForbiddenBlockEntities",
             "com/example/akaishi/forbidden/action/core/ActionBuiltins",
+            "com/example/akaishi/forbidden/action/core/ActionCueOverrides",
+            "com/example/akaishi/forbidden/action/core/ActionTimelineProfile",
             "com/example/akaishi/forbidden/sound/AkaishiForbiddenSounds",
             "com/example/akaishi/forbidden/forge/CodexReadingSync",
             "com/example/akaishi/forbidden/forge/CodexResearchSync",

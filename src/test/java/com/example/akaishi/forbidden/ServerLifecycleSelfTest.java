@@ -992,14 +992,27 @@ public final class ServerLifecycleSelfTest {
                 "Final Batch R3 clearClientState did not restore exact builtin baseline");
         EngineDiagnostics.clearServerState();
 
-        // 6) ASM wiring verification for EngineTableSync & EngineTableReloadListener
+        // 6) ASM wiring verification for EngineTableSync & EngineTableReloadListener (incl. ActionCueOverrides)
         var syncMethods = scanMethodCalls(classesRoot, BASE + "engine/EngineTableSync");
         once(syncMethods.get("onDatapackSync(Lnet/minecraftforge/event/OnDatapackSyncEvent;)V"),
                 ENGINE_NET + "#sendSplit", "EngineTableSync.onDatapackSync -> EngineNetwork.sendSplit");
+        once(syncMethods.get("sendActionCueSync(Ljava/util/List;)V"),
+                ENGINE_NET + "#sendSplit", "EngineTableSync.sendActionCueSync -> EngineNetwork.sendSplit");
+        once(syncMethods.get("clearServerState()V"),
+                BASE + "action/core/ActionCueOverrides#resetToBuiltin",
+                "EngineTableSync.clearServerState -> ActionCueOverrides.resetToBuiltin");
+        once(syncMethods.get("clearClientState()V"),
+                BASE + "action/core/ActionCueOverrides#resetToBuiltin",
+                "EngineTableSync.clearClientState -> ActionCueOverrides.resetToBuiltin");
         var regRefs = syncMethods.getOrDefault("refs:register()V", List.of());
         check(regRefs.contains(BASE + "engine/EngineTableSync#onAddReloadListeners")
                 && regRefs.contains(BASE + "engine/EngineTableSync#onDatapackSync"),
                 "EngineTableSync.register missing reload/sync listeners: " + regRefs);
+        var listenerMethods = scanMethodCalls(classesRoot, BASE + "engine/EngineTableReloadListener");
+        Set<String> listenerCalls = new LinkedHashSet<>();
+        listenerMethods.values().forEach(listenerCalls::addAll);
+        check(listenerCalls.contains(BASE + "action/core/ActionCueOverrides#reloadFromBytes"),
+                "EngineTableReloadListener must reload ActionCueOverrides from action_cues/*.json");
     }
 
     private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {

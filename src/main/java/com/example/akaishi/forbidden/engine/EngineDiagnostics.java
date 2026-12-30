@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.engine;
 
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
+import com.example.akaishi.forbidden.action.core.ActionCueOverrides;
 import com.example.akaishi.forbidden.magic.exec.MagicScheduler;
 import com.example.akaishi.forbidden.magic.link.MagicLinks;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectiles;
@@ -330,6 +331,19 @@ public final class EngineDiagnostics {
             first = false;
         }
         lines.add(startupLine.toString());
+        var cueSnap = ActionCueOverrides.snapshot();
+        lines.add(String.format(Locale.ROOT,
+                "[FH] ActionCue overrides: source=%s actions=%d cues=%d rev=%d sha=%s",
+                cueSnap.source(), cueSnap.overriddenActions(), cueSnap.totalCues(),
+                cueSnap.revision(), cueSnap.shortHash()));
+        if (!cueSnap.actionIds().isEmpty()) {
+            StringBuilder ids = new StringBuilder("  Overridden actions: ");
+            for (int i = 0; i < cueSnap.actionIds().size(); i++) {
+                if (i > 0) ids.append(", ");
+                ids.append(cueSnap.actionIds().get(i));
+            }
+            lines.add(ids.toString());
+        }
         sendLines(source, lines);
         return 1;
     }

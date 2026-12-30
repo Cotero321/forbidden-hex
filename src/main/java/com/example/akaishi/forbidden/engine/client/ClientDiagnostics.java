@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.engine.client;
 
+import com.example.akaishi.forbidden.action.core.ActionCueOverrides;
 import com.example.akaishi.forbidden.engine.PerformanceRedlines;
 import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
 import com.example.akaishi.forbidden.forge.AkaishiForbiddenClientSetup;
@@ -201,11 +202,12 @@ public final class ClientDiagnostics {
                 ms(fs.avgFrameNanos()), ms(fs.p95FrameNanos()), ms(fs.maxFrameNanos()),
                 ms(fs.avgRenderNanos()), ms(fs.p95RenderNanos())));
         lines.add(String.format(Locale.ROOT,
-                "[FH-Client] Modules=%s (%d/%d) logoutHooks=%d reloadGroups=%d tablesSynced=%d | Shader=%s custom=%s loaded=%d/%d",
+                "[FH-Client] Modules=%s (%d/%d) logoutHooks=%d reloadGroups=%d tablesSynced=%d cuesSynced=%d | Shader=%s custom=%s loaded=%d/%d",
                 modStatus.status(), modStatus.registered().size(), modPlan.size(),
                 ForbiddenClientLifecycle.logoutHookIds().size(),
                 ForbiddenClientLifecycle.reloadHookIds().size(),
                 ReloadableEngineRegistry.syncedCount(),
+                ActionCueOverrides.syncedCount(),
                 shaderState,
                 ClientShaderCompatibility.allowsCustomPrograms() ? "yes" : "fallback",
                 ClientVisualShaders.loadedCount(), ClientVisualShaders.registeredCount()));

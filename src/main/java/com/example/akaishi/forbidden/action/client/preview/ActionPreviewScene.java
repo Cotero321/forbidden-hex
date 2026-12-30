@@ -108,7 +108,7 @@ public final class ActionPreviewScene implements FxPreviewScene {
 
     @Override
     public void tick(ClientLevel level, int age) {
-        if (level == null || cuesEnabled == 0 || spec.cueCount() == 0) {
+        if (level == null || cuesEnabled == 0 || ActionTimelineProfile.effectiveCues(spec).isEmpty()) {
             return;
         }
         float sampled = ActionTimelineProfile.sampleAge(age, ratePercent, offsetTicks, spec.durationTicks());
@@ -300,9 +300,8 @@ public final class ActionPreviewScene implements FxPreviewScene {
                 EnergyGeometry.ringBand(vc, m, 0.96f, 1.32f, segs, angleDeg - 2.5f, 5f,
                         glow, glow, red(COLOR_IMPACT), green(COLOR_IMPACT), blue(COLOR_IMPACT));
             }
-            // 四合一 Cue 编排轨刻度标记（外环：青=VFX / 金=GPU粒子 / 绯=镜头与顿帧）
-            for (int i = 0; i < spec.cueCount(); i++) {
-                ActionCue cue = spec.cue(i);
+            // 四合一 Cue 编排轨刻度标记（外环：青=VFX / 金=GPU粒子 / 绯=镜头与顿帧；即时反映 /reload 热覆盖）
+            for (ActionCue cue : ActionTimelineProfile.effectiveCues(spec)) {
                 float tick = cue.tick();
                 float angleDeg = -90f + 360f * (tick / spec.durationTicks());
                 int c = switch (cue.kind()) {

@@ -59,7 +59,7 @@ public final class ActionCueDispatcher {
         LIVE_IDS_SCRATCH.clear();
         for (ClientAction action : active) {
             ActionSpec spec = action.spec();
-            if (spec.cueCount() == 0) continue;
+            if (ActionTimelineProfile.effectiveCues(spec).isEmpty()) continue;
             long instId = action.instanceId();
             LIVE_IDS_SCRATCH.add(instId);
 

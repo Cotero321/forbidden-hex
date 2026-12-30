@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.engine;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.action.core.ActionCueOverrides;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.networking.transformers.SplitPacketTransformer;
 import net.minecraft.resources.ResourceLocation;
@@ -25,13 +26,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class EngineTableSync {
     public static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "engine_tables_sync");
+    public static final ResourceLocation ACTION_CUES_CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "action_cues_sync");
     private static final ResourceLocation PROTOCOL_ID = new ResourceLocation(AkaishiMod.MOD_ID, "engine_tables_protocol");
     private static final String PROTOCOL_VERSION = "1";
 
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean CLIENT_REGISTERED = new AtomicBoolean(false);
     private static final SplitPacketTransformer OUTBOUND = new SplitPacketTransformer();
+    private static final SplitPacketTransformer ACTION_CUES_OUTBOUND = new SplitPacketTransformer();
     private static volatile SplitPacketTransformer inbound = new SplitPacketTransformer();
+    private static volatile SplitPacketTransformer actionCuesInbound = new SplitPacketTransformer();
     private static volatile EventNetworkChannel protocol;
 
     private EngineTableSync() {
@@ -76,6 +80,24 @@ public final class EngineTableSync {
                 });
             });
         });
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, ACTION_CUES_CHANNEL, (buf, context) -> {
+            SplitPacketTransformer session = actionCuesInbound;
+            session.inbound(NetworkManager.Side.S2C, ACTION_CUES_CHANNEL, buf, context, (side, id, payload) -> {
+                byte[] bytes = new byte[payload.readableBytes()];
+                payload.readBytes(bytes);
+                context.queue(() -> {
+                    if (session != actionCuesInbound) {
+                        return;
+                    }
+                    try {
+                        ActionCueOverrides.applySyncPayload(bytes);
+                    } catch (RuntimeException failure) {
+                        EngineDiagnostics.failure("action.cue", "sync_apply", ACTION_CUES_CHANNEL.toString(),
+                                failure.getMessage(), failure);
+                    }
+                });
+            });
+        });
     }
 
     static void onAddReloadListeners(AddReloadListenerEvent event) {
@@ -106,16 +128,30 @@ public final class EngineTableSync {
             EngineDiagnostics.failure("engine.table", "sync_send", CHANNEL.toString(),
                     failure.getMessage(), failure);
         }
+        sendActionCueSync(remote);
     }
 
-    /** 服务端停服清理：恢复全部可重载引擎表至内置基线。 */
+    private static void sendActionCueSync(List<ServerPlayer> remote) {
+        try {
+            byte[] payload = ActionCueOverrides.encodeSyncPayload();
+            EngineNetwork.sendSplit(ACTION_CUES_OUTBOUND, remote, ACTION_CUES_CHANNEL, payload);
+        } catch (RuntimeException failure) {
+            EngineDiagnostics.failure("action.cue", "sync_send", ACTION_CUES_CHANNEL.toString(),
+                    failure.getMessage(), failure);
+        }
+    }
+
+    /** 服务端停服清理：恢复全部可重载引擎表与 ActionCue 覆盖至内置基线。 */
     public static void clearServerState() {
         ReloadableEngineRegistry.resetAllToBuiltin();
+        ActionCueOverrides.resetToBuiltin();
     }
 
-    /** 客户端退档/断线清理：重置入站分片器并恢复全部可重载引擎表至内置基线。 */
+    /** 客户端退档/断线清理：重置入站分片器并恢复全部可重载引擎表与 ActionCue 覆盖至内置基线。 */
     public static void clearClientState() {
         inbound = new SplitPacketTransformer();
+        actionCuesInbound = new SplitPacketTransformer();
         ReloadableEngineRegistry.resetAllToBuiltin();
+        ActionCueOverrides.resetToBuiltin();
     }
 }

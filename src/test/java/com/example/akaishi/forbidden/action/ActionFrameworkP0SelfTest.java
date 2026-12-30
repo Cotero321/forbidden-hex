@@ -7,13 +7,18 @@ import com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline;
 import com.example.akaishi.forbidden.action.client.pose.PoseLayer;
 import com.example.akaishi.forbidden.action.client.render.ActionAnchorSnapshot;
 import com.example.akaishi.forbidden.action.client.render.ForgedWeaponWorldFx;
+import com.example.akaishi.forbidden.action.core.ActionBuiltins;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
 import com.example.akaishi.forbidden.action.core.ActionController;
 import com.example.akaishi.forbidden.action.core.ActionCue;
+import com.example.akaishi.forbidden.action.core.ActionCueOverrides;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
+import com.example.akaishi.forbidden.action.core.ActionRegistry;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
 import com.example.akaishi.forbidden.action.core.ActionTimelineProfile;
 import com.example.akaishi.forbidden.action.net.ActionNetwork;
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.EngineTableSync;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -63,8 +68,9 @@ public final class ActionFrameworkP0SelfTest {
         testItemSwapIdentityAndHotbarSlotLogic();
         testClientResetAndAnchorDecoupling();
         testUnifiedActionCueOrchestration();
+        testActionCueOverridesHotReloadAndSync();
         verifyBytecodeContracts(classesRoot);
-        System.out.println("ActionFrameworkP0SelfTest: live player sync resolution, ON_MOVE re-latch, ON_ITEM_SWAP identity/slot detection, unified ActionCue orchestration, client dimension reset & probe cleanup, and ASM bytecode checks passed");
+        System.out.println("ActionFrameworkP0SelfTest: live player sync resolution, ON_MOVE re-latch, ON_ITEM_SWAP identity/slot detection, unified ActionCue orchestration, action_cues/*.json hot-reload & GZIP sync, client dimension reset & probe cleanup, and ASM bytecode checks passed");
     }
 
     private record FakePlayerRef(int entityId, String dim, boolean removed) {
@@ -311,6 +317,135 @@ public final class ActionFrameworkP0SelfTest {
         assertTrue(!hitstop.active(200.5d) && hitstop.timeScale(200.5d) == 1f, "Hitstop clear must restore 1.0");
     }
 
+    private static void testActionCueOverridesHotReloadAndSync() {
+        ActionBuiltins.register();
+        EngineTableSync.clearServerState();
+        ActionSpec slam = ActionRegistry.require(new ResourceLocation(AkaishiMod.MOD_ID, "forged_warhammer_slam"));
+        ActionSpec chop = ActionRegistry.require(new ResourceLocation(AkaishiMod.MOD_ID, "q_chop"));
+        ActionSpec dive = ActionRegistry.require(new ResourceLocation(AkaishiMod.MOD_ID, "chimera_dive"));
+        int chopBuiltinCount = chop.cueCount();
+        assertTrue(ActionCueOverrides.overriddenCount() == 0 && ActionCueOverrides.syncedCount() == 0,
+                "ActionCueOverrides must start at BUILTIN baseline");
+        assertTrue(ActionTimelineProfile.effectiveCues(slam).equals(slam.cues()),
+                "Unoverridden spec must return builtin cues directly");
+
+        // 1) Valid replace (inferred ID, all 5 kinds), append (explicit ID), and mute (empty cues)
+        String replaceSlamJson = """
+                {
+                  "schema_version": 1,
+                  "mode": "replace",
+                  "cues": [
+                    { "tick": 10, "kind": "HITSTOP", "duration_ticks": 3, "slow_factor": 0.15 },
+                    { "tick": 2, "kind": "VISUAL_EFFECT", "target_id": "word_force_shockwave", "anchor": "FEET", "forward_offset": 1.8, "scale": 0.9, "color": "#FFE3B8", "accent": "#E06F3A", "bloom_ticks": 16, "optics_strength": 0.45 },
+                    { "tick": 8, "kind": "GPU_PARTICLE", "preset": "VORTEX", "anchor": "FEET", "count": 120, "speed": 6.4, "radius": 0.85, "color": "#9BE8FF", "accent": "#8F4CFF", "life_ticks": 24 },
+                    { "tick": 8, "kind": "SOUND", "target_id": "agaitolos.sfx.shift_arrive", "volume": 0.9, "pitch": 1.05 },
+                    { "tick": 10, "kind": "CAMERA_IMPULSE", "strength": 0.32, "max_distance": 16 }
+                  ]
+                }
+                """;
+        String appendChopJson = """
+                {
+                  "schema_version": 1,
+                  "action": "forbidden_hex:q_chop",
+                  "mode": "append",
+                  "cues": [
+                    { "tick": 4, "kind": "GPU_PARTICLE", "preset": "FOUNTAIN", "anchor": "FORWARD", "count": 64, "speed": 5.0, "radius": 0.6, "color": "#B8F3FF", "life_ticks": 18 }
+                  ]
+                }
+                """;
+        String muteDiveJson = """
+                {
+                  "schema_version": 1,
+                  "mode": "replace",
+                  "cues": []
+                }
+                """;
+
+        var summary = ActionCueOverrides.reloadFromBytes(Map.of(
+                "forbidden_hex:action_cues/forged_warhammer_slam.json", replaceSlamJson.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "forbidden_hex:action_cues/custom_chop_extra.json", appendChopJson.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "forbidden_hex:action_cues/chimera_dive.json", muteDiveJson.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        assertTrue(summary.files() == 3 && summary.overriddenActions() == 3 && summary.failed() == 0,
+                "Unexpected ActionCueOverrides reload summary: " + summary);
+
+        var slamCues = ActionTimelineProfile.effectiveCues(slam);
+        assertTrue(slamCues.size() == 5 && slamCues.get(0).tick() == 2 && slamCues.get(0).kind() == ActionCue.Kind.VISUAL_EFFECT
+                        && slamCues.get(4).tick() == 10 && ActionCueOverrides.isOverridden(slam.id()),
+                "Replace override did not sort/apply cleanly: " + slamCues);
+        assertTrue(ActionTimelineProfile.formatDiagnostics(slam, 8f, 100, 0).contains("cues=5[OVR]"),
+                "Diagnostics must tag overridden action with [OVR]");
+
+        var chopCues = ActionTimelineProfile.effectiveCues(chop);
+        assertTrue(chopCues.size() == chopBuiltinCount + 1 && chopCues.get(0).tick() == 4,
+                "Append override did not merge and sort with builtin cues");
+
+        assertTrue(ActionTimelineProfile.effectiveCues(dive).isEmpty()
+                        && ActionTimelineProfile.cuesBetween(dive, -1f, dive.durationTicks()).isEmpty()
+                        && ActionTimelineProfile.formatDiagnostics(dive, 10f, 100, 0).contains("cues=0[OVR]"),
+                "Empty replace override must mute all cues and show cues=0[OVR]");
+
+        // 2) S2C GZIP sync round-trip + clearServerState reset
+        byte[] syncPayload = ActionCueOverrides.encodeSyncPayload();
+        EngineTableSync.clearServerState();
+        assertTrue(ActionCueOverrides.overriddenCount() == 0
+                        && ActionTimelineProfile.effectiveCues(slam).equals(slam.cues())
+                        && ActionTimelineProfile.effectiveCues(dive).equals(dive.cues()),
+                "EngineTableSync.clearServerState must restore ActionCueOverrides to BUILTIN");
+
+        int synced = ActionCueOverrides.applySyncPayload(syncPayload);
+        assertTrue(synced == 3 && ActionCueOverrides.syncedCount() == 3
+                        && ActionTimelineProfile.effectiveCues(slam).size() == 5
+                        && ActionTimelineProfile.effectiveCues(chop).size() == chopBuiltinCount + 1
+                        && ActionTimelineProfile.effectiveCues(dive).isEmpty(),
+                "ActionCueOverrides S2C GZIP sync round-trip mismatch: synced=" + synced);
+
+        // 3) Invalid override files must fail safely and preserve previous valid override for same file
+        String badTick = """
+                { "schema_version": 1, "mode": "replace", "cues": [ { "tick": 999, "kind": "HITSTOP", "duration_ticks": 2 } ] }
+                """;
+        String badAction = """
+                { "schema_version": 1, "action": "forbidden_hex:no_such_action", "cues": [] }
+                """;
+        String badField = """
+                { "schema_version": 1, "action": "forbidden_hex:q_chop", "cues": [ { "tick": 2, "kind": "HITSTOP", "bogus": 1 } ] }
+                """;
+        String badColor = """
+                { "schema_version": 1, "action": "forbidden_hex:q_orb", "cues": [ { "tick": 2, "kind": "GPU_PARTICLE", "count": 10, "color": "not_hex" } ] }
+                """;
+        String badHitstop = """
+                { "schema_version": 1, "action": "forbidden_hex:q_sweep", "cues": [ { "tick": 2, "kind": "HITSTOP", "duration_ticks": 9 } ] }
+                """;
+        var badSummary = ActionCueOverrides.reloadFromBytes(Map.of(
+                "forbidden_hex:action_cues/forged_warhammer_slam.json", badTick.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "forbidden_hex:action_cues/unknown.json", badAction.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "forbidden_hex:action_cues/bad_field.json", badField.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "forbidden_hex:action_cues/bad_color.json", badColor.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "forbidden_hex:action_cues/bad_hitstop.json", badHitstop.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        assertTrue(badSummary.failed() == 5 && ActionTimelineProfile.effectiveCues(slam).size() == 5,
+                "Invalid action_cues overrides must be rejected while preserving previous valid override: " + badSummary);
+
+        // 4) Corrupted GZIP sync payload must be rejected cleanly without mutating state
+        boolean rejectedBadSync = false;
+        try {
+            ActionCueOverrides.applySyncPayload(new byte[]{1, 2, 3, 4});
+        } catch (IllegalArgumentException expected) {
+            rejectedBadSync = true;
+        }
+        assertTrue(rejectedBadSync && ActionTimelineProfile.effectiveCues(slam).size() == 5,
+                "Corrupted ActionCue sync payload must be rejected cleanly");
+
+        // 5) Empty builtin sync frame resets client back to BUILTIN cleanly
+        EngineTableSync.clearClientState();
+        byte[] emptySync = ActionCueOverrides.encodeSyncPayload();
+        assertTrue(emptySync.length < 64, "Empty ActionCue sync frame unexpectedly large: " + emptySync.length);
+        assertTrue(ActionCueOverrides.applySyncPayload(emptySync) == 0
+                        && ActionCueOverrides.overriddenCount() == 0
+                        && ActionCueOverrides.syncedCount() == 0
+                        && ActionTimelineProfile.effectiveCues(slam).equals(slam.cues()),
+                "Empty ActionCue sync frame must leave all actions at BUILTIN baseline");
+        EngineDiagnostics.clearServerState();
+    }
+
     private static void verifyBytecodeContracts(Path classesRoot) throws IOException {
         // 1. ActionNetwork synthetic lambdas must NOT capture ServerPlayer parameter
         Path actionNetworkClass = classesRoot.resolve("com/example/akaishi/forbidden/action/net/ActionNetwork.class");
@@ -390,6 +525,20 @@ public final class ActionFrameworkP0SelfTest {
             assertTrue(clinit.contains("com/example/akaishi/forbidden/action/core/ActionSpec$Builder#cue"),
                     animClass + " must wire unified ActionCue orchestration");
         }
+
+        // 6. ActionCueDispatcher & ActionPreviewScene must read hot-reloadable effectiveCues
+        Map<String, Set<String>> dispatcherCalls = collectMethodCalls(
+                classesRoot.resolve("com/example/akaishi/forbidden/action/client/cue/ActionCueDispatcher.class"));
+        assertTrue(dispatcherCalls.getOrDefault("tick", Set.of())
+                        .contains("com/example/akaishi/forbidden/action/core/ActionTimelineProfile#effectiveCues"),
+                "ActionCueDispatcher.tick must consult ActionTimelineProfile.effectiveCues");
+        Map<String, Set<String>> previewCalls = collectMethodCalls(
+                classesRoot.resolve("com/example/akaishi/forbidden/action/client/preview/ActionPreviewScene.class"));
+        assertTrue(previewCalls.getOrDefault("tick", Set.of())
+                        .contains("com/example/akaishi/forbidden/action/core/ActionTimelineProfile#effectiveCues")
+                        && previewCalls.getOrDefault("drawTimelineDial", Set.of())
+                        .contains("com/example/akaishi/forbidden/action/core/ActionTimelineProfile#effectiveCues"),
+                "ActionPreviewScene must consult ActionTimelineProfile.effectiveCues in tick & drawTimelineDial");
     }
 
     private static Map<String, Set<String>> collectMethodCalls(Path classFile) throws IOException {
